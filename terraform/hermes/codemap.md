@@ -91,7 +91,8 @@ concern:
 6. `ssh <hermes_server_name>.<tailscale_magicdns_domain>` — Tailscale
    SSH, no host-key juggling and no public port.
 7. Agent install: out of scope here. Read the README "Hermes VM"
-   section.
+   section, then `docs/hermes-vm-bootstrap.md` for the non-sudo service
+   account and rootless Docker that were set up by hand on the VM.
 
 Teardown is `tofu destroy` from the same directory. Nothing in the
 cluster references this VM, so order against `terraform/k3s/` does not

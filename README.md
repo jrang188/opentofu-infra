@@ -261,3 +261,8 @@ concern. The VM's only Terraform-guaranteed properties are: it exists, it has no
 public ingress, and it is enrolled in the tailnet as `tag:hermes` with MagicDNS
 and Tailscale SSH on.
 
+Host preparation done by hand so far is recorded in
+[`docs/hermes-vm-bootstrap.md`](docs/hermes-vm-bootstrap.md): a non-sudo
+`hermes` service account plus rootless Docker for the agent's terminal backend.
+Neither is in Terraform state, so redo it after a destroy/apply.
+

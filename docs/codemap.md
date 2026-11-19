@@ -19,6 +19,11 @@ Three sub-areas, each a self-contained unit:
   `autoApprovers`), the home node's k3s join, and per-repo secrets flow.
   Cross-repo contracts, not repo-local invariants — `README.md`/`AGENTS.md`
   stay authoritative for those.
+- `hermes-agent-docker-vps.md` — research note comparing the Hermes Docker
+  terminal backend with a full-container deployment, and
+  `hermes-vm-bootstrap.md` — the by-hand host preparation performed on the
+  `hermes` VM (non-sudo service account, rootless Docker). Neither is in
+  Terraform state.
 - `agents/` — conventions for AI/agent sessions: how to consume domain docs
   (`domain.md`), how to use the GitHub issue tracker (`issue-tracker.md`),
   and the triage label vocabulary (`triage-labels.md`).
