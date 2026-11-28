@@ -1,59 +1,11 @@
 {
   "version": 2,
   "skills": {
-    "debug-node": {
-      "source": "kube-hetzner/terraform-hcloud-kube-hetzner",
-      "sourceType": "github",
-      "skillPath": ".claude/skills/debug-node/SKILL.md",
-      "computedHash": "0c49da48037da995fe96fe20d33233454c5c7515181af94e3de934fb1403b0da"
-    },
-    "fix-issue": {
-      "source": "kube-hetzner/terraform-hcloud-kube-hetzner",
-      "sourceType": "github",
-      "skillPath": ".claude/skills/fix-issue/SKILL.md",
-      "computedHash": "8b8e266b5ab79ec41215a2b03002c94440fa93ab6c1fa4a708697980e57e5fcd"
-    },
-    "kh-assistant": {
-      "source": "kube-hetzner/terraform-hcloud-kube-hetzner",
-      "sourceType": "github",
-      "skillPath": ".claude/skills/kh-assistant/SKILL.md",
-      "computedHash": "62ae0593012e3dffde87ac21a585db50605cf89bf7f1aa9ef1bd797128e548d9"
-    },
-    "migrate-v2-to-v3": {
-      "source": "kube-hetzner/terraform-hcloud-kube-hetzner",
-      "sourceType": "github",
-      "skillPath": ".claude/skills/migrate-v2-to-v3/SKILL.md",
-      "computedHash": "05a71d88c3072546f32066ee98b3b72065b9bff8439bf1d37a5d702112f51549"
-    },
-    "prepare-release": {
-      "source": "kube-hetzner/terraform-hcloud-kube-hetzner",
-      "sourceType": "github",
-      "skillPath": ".claude/skills/prepare-release/SKILL.md",
-      "computedHash": "6ce4bc2beac7e6ae5a186f30177a8b7bbe0e84399bd9ffeacfbb3b6280989cc5"
-    },
     "refactor-module": {
       "source": "hashicorp/agent-skills",
       "sourceType": "github",
       "skillPath": "plugins/terraform/skills/refactor-module/SKILL.md",
       "computedHash": "64ebe229f5556a162308cbdf7c240d36de58dd2a0106734fa23f946a2c83864d"
-    },
-    "review-pr": {
-      "source": "kube-hetzner/terraform-hcloud-kube-hetzner",
-      "sourceType": "github",
-      "skillPath": ".claude/skills/review-pr/SKILL.md",
-      "computedHash": "f02a5d563d043a1dc8fa689479913e2020db521d71b7d5a1b481054206b35df8"
-    },
-    "running-stabilization-loop": {
-      "source": "kube-hetzner/terraform-hcloud-kube-hetzner",
-      "sourceType": "github",
-      "skillPath": ".claude/skills/running-stabilization-loop/SKILL.md",
-      "computedHash": "6741d18e876bc2a8d8ffb44717f69e1bd63c9a2fbe8e84d2ad712c2fade8c2f0"
-    },
-    "sync-docs": {
-      "source": "kube-hetzner/terraform-hcloud-kube-hetzner",
-      "sourceType": "github",
-      "skillPath": ".claude/skills/sync-docs/SKILL.md",
-      "computedHash": "c32fe13b6e35902cde6f4e1d2fdee40446b25b13cc6a762dfbe0fc056c453578"
     },
     "terraform-search-import": {
       "source": "hashicorp/agent-skills",
@@ -78,24 +30,6 @@
       "sourceType": "github",
       "skillPath": "plugins/terraform/skills/terraform-test/SKILL.md",
       "computedHash": "8c66c1856320d5b74eb54b89f9c2553ff7e5733bfc08135edd922830287d0c0f"
-    },
-    "test-changes": {
-      "source": "kube-hetzner/terraform-hcloud-kube-hetzner",
-      "sourceType": "github",
-      "skillPath": ".claude/skills/test-changes/SKILL.md",
-      "computedHash": "2fea540c5894bfdd95befe2efefbfa287beac27e124af018aa37a0d41c8d3788"
-    },
-    "triage-issue": {
-      "source": "kube-hetzner/terraform-hcloud-kube-hetzner",
-      "sourceType": "github",
-      "skillPath": ".claude/skills/triage-issue/SKILL.md",
-      "computedHash": "80597d3fb535e813d8e30d848c4983dc958f46dc2996870bcf5032c1ec525826"
-    },
-    "upgrade-cluster": {
-      "source": "kube-hetzner/terraform-hcloud-kube-hetzner",
-      "sourceType": "github",
-      "skillPath": ".claude/skills/upgrade-cluster/SKILL.md",
-      "computedHash": "6500927333d0057f6bddf7d407d57d5855c231261ca611ebf6f9145ffc32e399"
     }
   }
 }

@@ -12,9 +12,9 @@ resource "hcloud_firewall" "hermes" {
 }
 
 # --- SSH key: reference the project's existing key --------------------------
-# Hetzner rejects duplicate keys per project (uniqueness_error), and the k3s
-# root already registered the operator's key. Look it up instead of creating
-# a second copy. Update the fingerprint if the key is ever rotated.
+# Hetzner rejects duplicate keys per project (uniqueness_error), and the
+# operator's key is already registered. Look it up instead of creating a
+# second copy. Update the fingerprint if the key is ever rotated.
 
 data "hcloud_ssh_key" "hermes" {
   fingerprint = var.hermes_ssh_key_fingerprint
@@ -40,8 +40,8 @@ resource "hcloud_server" "hermes" {
   # Via install.sh, NOT the distro package: on Ubuntu 26.04 that is the
   # confined snap, whose tailscaled cannot run Tailscale SSH as root
   # ("operation not permitted").
-  # --ssh = Tailscale SSH; --accept-dns=true = MagicDNS on (fine here — no
-  # k3s etcd constraint like the cluster nodes).
+  # --ssh = Tailscale SSH; --accept-dns=true = MagicDNS on (fine here — there
+  # is no etcd peer-TLS constraint on this VM).
   user_data = <<-EOT
     #cloud-config
     package_update: true

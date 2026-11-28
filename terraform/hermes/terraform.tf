@@ -11,6 +11,6 @@ terraform {
       source  = "1password/onepassword"
       version = "3.3.1"
     }
-    # No kubernetes provider: this root never talks to the cluster.
+    # No kubernetes provider: this root never talks to a cluster.
   }
 }

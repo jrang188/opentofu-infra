@@ -25,7 +25,7 @@ variable "hermes_server_type" {
 }
 
 variable "hermes_location" {
-  description = "Hetzner location, e.g. fsn1 (the cluster's location)."
+  description = "Hetzner location, e.g. fsn1."
   type        = string
   default     = "fsn1"
 
@@ -38,7 +38,7 @@ variable "hermes_location" {
 }
 
 variable "hermes_image" {
-  description = "Ubuntu image, e.g. ubuntu-24.04 (not the cluster's Leap Micro snapshot)."
+  description = "Ubuntu image, e.g. ubuntu-24.04."
   type        = string
   default     = "ubuntu-24.04"
 
@@ -64,7 +64,7 @@ variable "hermes_tailscale_tag" {
 }
 
 variable "hermes_ssh_key_fingerprint" {
-  description = "MD5 fingerprint of the SSH key already registered in the Hetzner project (the k3s key), e.g. 07:df:c7:40:85:83:9c:b1:c0:01:05:8a:f9:7b:f8:db."
+  description = "MD5 fingerprint of the SSH key already registered in the Hetzner project, e.g. 07:df:c7:40:85:83:9c:b1:c0:01:05:8a:f9:7b:f8:db."
   type        = string
   default     = "07:df:c7:40:85:83:9c:b1:c0:01:05:8a:f9:7b:f8:db"
 

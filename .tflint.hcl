@@ -1,6 +1,6 @@
 config {
-  # Default. Does not descend into the vendored kube-hetzner module — only
-  # this repo's own root modules are linted.
+  # Lint only this repo's own root modules; do not descend into downloaded
+  # modules or providers.
   call_module_type = "local"
 }
 
