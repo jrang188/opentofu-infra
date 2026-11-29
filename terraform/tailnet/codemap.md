@@ -2,40 +2,69 @@
 
 ## Responsibility
 
-Tailscale Services (`svc:<name>`) that the NixOS hosts in
-`../homelab-nix` advertise. The objects are control-plane resources: a node
-can advertise an endpoint but cannot create the Service itself.
+Tailnet-wide policy, DNS, settings, and Tailscale Services (`svc:<name>`)
+that the NixOS hosts in `../homelab-nix` advertise. The policy, DNS
+configuration, settings, and all four existing Services are adopted into
+local state.
 
 ## Design
 
-- One `tailscale_service` resource with `for_each` over
-  `local.services` (name → comment). Adding an app is one line here plus
-  one line of Nix (`homelab.tailscaleServices.<name>.port`).
-- Every service carries `var.service_tag` (`tag:homelab-svc`), which is what
-  the ACL's tag-based `grants` entry and `autoApprovers.services` key match.
-  That is why the policy never changes when an app is added.
+- `policy.hujson` is the complete access policy, and `policy.tf`
+  (`tailscale_acl.tailnet`) owns all of it: `grants`, `ssh`, `tagOwners`,
+  `nodeAttrs`, and `autoApprovers`. The broad
+  `src: ["*"] → dst: ["*"]` grant is preserved intentionally; changing
+  access is a separate policy decision.
+- `dns.tf` (`tailscale_dns_configuration.tailnet`) owns the entire DNS
+  configuration: MagicDNS on, no local-DNS override, no search paths. Do not
+  combine it with the provider's individual DNS resources.
+- `settings.tf` (`tailscale_tailnet_settings.tailnet`) preserves the current
+  tailnet-wide settings, including HTTPS enabled, device auto-updates on,
+  180-day key duration, passive route failover, and the existing approval
+  and logging choices.
+- `services.tf` has one `tailscale_service.this` resource with `for_each`
+  over `local.services` (name → tag). All four Services — `grafana`,
+  `miniflux`, `paperless`, and `pocket-id` — carry `var.service_tag`
+  (`tag:homelab-svc`), which is what the policy's tag-based `grants` entry
+  and `autoApprovers.services` key match. Adding an app is one entry here
+  plus one line of Nix (`homelab.tailscaleServices.<name>.port`).
 - `ports` is always `tcp:443`: Tailscale terminates TLS. The backend port
   belongs to the host, not to the service identity.
+- `terraform.tf` pins OpenTofu `~> 1.12`, `tailscale/tailscale ~> 0.30`,
+  and `onepassword 3.3.1`. `providers.tf` leaves the Tailscale provider's
+  `tailnet` at its default (`-`).
 - Provider auth is a tailnet API token from the 1Password item
-  `tailscale-api-key`, consumed as an `ephemeral` resource so it never lands
-  in state.
+  `tailscale-api-key` (`credential` field, `Development` vault), consumed
+  as an `ephemeral` resource so it never lands in state. Treat it as
+  admin-grade: it can read and rewrite the policy.
+- `variables.tf` defines `service_tag` (regex-validated `tag:*`, default
+  `tag:homelab-svc`, non-null). `outputs.tf` exposes the managed Services
+  keyed by short name with name, VIPs, and ports.
 
 ## Flow
 
 1. `tofu init` (first run), then `tofu plan -out=tailnet.tfplan`.
-2. `tofu apply tailnet.tfplan`.
-3. On the host: `nixos-rebuild switch` (or restart
+2. `tofu show tailnet.tfplan` and review the complete plan — the policy
+   resource owns tags and SSH too.
+3. `tofu apply tailnet.tfplan`.
+4. On the host: `nixos-rebuild switch` (or restart
    `tailscale-serve-services.service`) to advertise the new endpoint, which
    the auto-approver then approves.
 
 Removing a service from `local.services` deletes the Service object but does
 **not** clear the host's local endpoint; run `tailscale serve clear
-svc:<name>` on the host.
+svc:<name>` on the host and drop its `homelab.tailscaleServices` entry.
 
 ## Integration
 
-- Host side: `homelab-nix/modules/tailscale-serve.nix`.
-- ACL contract: `tagOwners` must contain the service tag; `grants` and
-  `autoApprovers.services` must use it. Documented verbatim in `services.tf`.
-- `miniflux` existed before this module and needs a one-time
-  `tofu import 'tailscale_service.this["miniflux"]' svc:miniflux`.
+- Host side: `homelab-nix/modules/tailscale-serve.nix`, which turns
+  `homelab.tailscaleServices.<name>.port` into
+  `tailscale serve --service=svc:<name> --https=443
+  http://127.0.0.1:<port>` for every entry in one sequential unit.
+- ACL contract: `tagOwners` must contain `tag:homelab-svc`; `grants` and
+  `autoApprovers.services` must use it. `autoApprovers.services` maps the
+  service tag to `tag:homelab`, so the hosting node must carry
+  `tag:homelab`. Documented verbatim in `services.tf` and `policy.hujson`.
+- The policy also owns `tag:hermes` / `tag:homelab` ownership and the SSH
+  rules for both, so policy changes affect the whole tailnet, including the
+  hermes VM in `../hermes`.
+- All four services existed before adoption and are tracked in local state.

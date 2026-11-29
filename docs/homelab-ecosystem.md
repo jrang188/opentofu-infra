@@ -6,8 +6,10 @@ small k8s homelab. The cluster was destroyed on 2026-11-28; the `terraform/k3s`
 root, its Packer templates, and its runbooks were removed from this repo. They
 remain in git history.
 
-The only infrastructure this repo still provisions is `terraform/hermes/`: a
-standalone, tailnet-only Hetzner Cloud VM for the `hermes` agent.
+The `terraform/hermes/` root provisions a standalone, tailnet-only Hetzner
+Cloud VM for the `hermes` agent. The separate `terraform/tailnet/` root
+manages the tailnet policy, DNS, supported settings, and Services advertised by
+the homelab host.
 
 ## Tailscale tag convention
 
@@ -19,9 +21,11 @@ creation, so the key cannot be reused for a different role.
 
 ## Secrets flow
 
-- **opentofu-infra**: the `onepassword` provider reads the hcloud token, SSH
-  key, and Tailscale auth key through the local `op` CLI session. State is local
-  and unencrypted; the auth key lands in state through cloud-init `user_data`.
+- **opentofu-infra**: the `onepassword` provider reads the hcloud token,
+  Tailscale auth key, and Tailscale API token through the local `op` CLI
+  session. The existing Hetzner SSH key is looked up by fingerprint. State is
+  local; unless encryption is configured, the auth key is stored unencrypted
+  through cloud-init `user_data`.
 
 The `homelab-nix` / `homelab-k8s` contracts (k3s agent join, private-route
 advertisement, ESO bootstrap Secret) applied to the destroyed cluster and are

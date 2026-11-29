@@ -3,23 +3,28 @@
 OpenTofu configuration for personal infrastructure.
 
 This repo manages two independent things: a single standalone, tailnet-only
-Hetzner Cloud VM that runs the always-on `hermes` agent, and the Tailscale
-Services (`svc:` objects) that the NixOS homelab host advertises. Each is its
-own root module with its own state and lockfile.
+Hetzner Cloud VM that runs the always-on `hermes` agent, and tailnet policy,
+DNS, settings, and Services (`svc:` objects). Each is its own root module with
+its own state and lockfile.
 
 > Until 2026-11-28 this repo also provisioned a 3-node Hetzner k3s cluster
 > (kube-hetzner v3.0.1). That cluster was destroyed and its configuration,
 > Packer templates, and runbooks were removed. They remain in git history if
 > the cluster is ever rebuilt.
 
-## `terraform/tailnet` — Tailscale Services
+## `terraform/tailnet` — Tailscale configuration
+
+The root manages the complete tailnet policy in `policy.hujson`, complete DNS
+configuration, supported tailnet-wide settings, and the Services below. The
+existing broad network grant is preserved; changing access is a separate
+policy decision. Policy changes affect the entire tailnet.
 
 The `svc:` names that `../homelab-nix` hosts expose (`miniflux.<tailnet>.ts.net`,
 `grafana.<tailnet>.ts.net`). A node can advertise a Service endpoint but cannot
 create the Service object, so those live here.
 
-All services are tagged `tag:homelab-svc`, which is the key of the ACL's
-tag-based grant and auto-approver:
+New services use `tag:homelab-svc`, which is the key of the policy's tag-based
+grant and auto-approver:
 
 ```json
 "grants": [
@@ -30,7 +35,8 @@ tag-based grant and auto-approver:
 }
 ```
 
-Adding an app therefore changes no policy: one entry in `local.services`
+Miniflux also uses the shared service tag. Adding an app therefore changes no
+policy: one entry in `local.services`
 (`services.tf`) plus `homelab.tailscaleServices.<name>.port` in `homelab-nix`.
 
 ### Prerequisites
@@ -39,18 +45,30 @@ Adding an app therefore changes no policy: one entry in `local.services`
   token), stored in the 1Password `Development` vault as `tailscale-api-key`
   in the `credential` field. Consumed as an `ephemeral` resource, so it never
   reaches state.
-- `tag:homelab-svc` in `tagOwners`.
+- Ensure the 1Password token has the permissions needed to read and manage
+  the policy, DNS, settings, and services.
 
 ### Usage
+
+The policy, DNS, settings, and four services have been adopted into local
+state. Keep that state safe and confirm state ownership before managing these
+objects from another machine. Back up the existing policy and state before
+changes, and inspect every planned change. The policy resource owns the entire
+policy, including tags and SSH.
 
 ```bash
 cd terraform/tailnet
 tofu init
-# once per pre-existing service (miniflux predates this module):
-tofu import 'tailscale_service.this["miniflux"]' svc:miniflux
 tofu plan -out=tailnet.tfplan
+tofu show tailnet.tfplan
+# Only after reviewing and approving the complete plan:
 tofu apply tailnet.tfplan
 ```
+
+The saved plan and local state may contain sensitive configuration; protect
+them and enable state encryption as described in Operational notes. To recover
+from an unwanted policy change, prepare and review a new plan using the saved
+policy; restore state only using an appropriate state recovery procedure.
 
 Then rebuild or restart `tailscale-serve-services.service` on the host so it
 advertises the endpoint; the auto-approver approves it.
@@ -84,7 +102,8 @@ its own state and lockfile.
    `Development` vault under the title `tailscale-auth-key-hermes`.
    Do not reuse a key created for another tag: auth-key tags are fixed at
    creation.
-3. **The `ssh-key` item in the `Development` vault** (its `public_key` field).
+3. **The existing Hetzner project SSH key**, identified by
+   `hermes_ssh_key_fingerprint`. Update the fingerprint if the key rotates.
 
 ### Usage
 
@@ -127,15 +146,15 @@ Neither is in Terraform state, so redo it after a destroy/apply.
 
 ### Development
 
-Formatting, validation, linting, and a security scan run via
+Formatting, validation, linting, and a security scan can run via
 [pre-commit](https://pre-commit.com) on every commit:
 
 ```bash
 pre-commit install
 ```
 
-`terraform_fmt` and `terraform_validate` use whatever is already on `PATH`
-(`tofu` and `terraform` both are). `terraform_tflint` and `terraform_trivy`
+`terraform_fmt` and `terraform_validate` are configured to use `tofu` on
+`PATH`. `terraform_tflint` and `terraform_trivy`
 need their own binaries, not installed by pre-commit itself:
 
 ```bash

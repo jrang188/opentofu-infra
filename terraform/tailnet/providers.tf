@@ -4,6 +4,6 @@ provider "onepassword" {
 
 provider "tailscale" {
   # Ephemeral — never written to state. The API token belongs to the tailnet
-  # these services live in, so `tailnet` is left at its default ("-").
+  # this configuration manages, so `tailnet` is left at its default ("-").
   api_key = ephemeral.onepassword_item.tailscale_api_key.credential
 }

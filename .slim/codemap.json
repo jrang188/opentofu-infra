@@ -1,0 +1,37 @@
+{
+  "metadata": {
+    "version": "1.0.0",
+    "last_run": "2026-11-29T22:18:40.335Z",
+    "root": "/Users/sirwayne/Developer/homelab/opentofu-infra",
+    "include_patterns": [
+      "terraform/**/*.tf",
+      "terraform/**/*.hujson"
+    ],
+    "exclude_patterns": [],
+    "exceptions": []
+  },
+  "file_hashes": {
+    "terraform/hermes/hermes.tf": "7eec79cba04a8bad04f5a001a5692b2d",
+    "terraform/hermes/onepassword.tf": "e890bdbb8347a939d34ceaf990163b31",
+    "terraform/hermes/outputs.tf": "0184a5a13947f8e86a626a10d4c4434f",
+    "terraform/hermes/providers.tf": "d227e1d6d82543154fe0265058a354b1",
+    "terraform/hermes/terraform.tf": "f0de8783e8460b4286b92af036dffd74",
+    "terraform/hermes/variables.tf": "980c3f21f82e436de0ed19b23eb084eb",
+    "terraform/tailnet/dns.tf": "2a8f808270ebcf294782fc916a227e7a",
+    "terraform/tailnet/onepassword.tf": "3e8551e0632197145e5fe98c0fb04bec",
+    "terraform/tailnet/outputs.tf": "aa956fc6fd016c500d0afb5003d8f64e",
+    "terraform/tailnet/policy.hujson": "196cc84bca27932ed896a904688c0dbb",
+    "terraform/tailnet/policy.tf": "c13a3a64969c44657ff2eeaba149d237",
+    "terraform/tailnet/providers.tf": "69c0213e8e9353e2cc4a09726bb78792",
+    "terraform/tailnet/services.tf": "27f5c0522bedbd86d3d265f2be13c305",
+    "terraform/tailnet/settings.tf": "18abeb3b0574999561cfac91bae626dd",
+    "terraform/tailnet/terraform.tf": "a68f518af0fcdd29c9a0e4587e000d71",
+    "terraform/tailnet/variables.tf": "28136e3c6fffd1596184a906fd18b0ee"
+  },
+  "folder_hashes": {
+    ".": "",
+    "terraform": "08430c889fb201da31623a4ed31edc8b",
+    "terraform/hermes": "1e9102db387cb51743c626472773b26e",
+    "terraform/tailnet": "f76a47fa2c01793f71f782ef69683e1f"
+  }
+}

@@ -22,7 +22,7 @@ A single flat root — no modules — split by concern:
   project) so it can be attached as a backup path; primary access is
   Tailscale SSH. `hcloud_server.hermes` is `cx22` / `ubuntu-24.04` /
   `fsn1` by default, labelled `provisioner=terraform,role=hermes`, and
-  carries a cloud-init `user_data` that installs `tailscale` from apt
+  carries a cloud-init `user_data` that installs Tailscale using its install script
   and runs `tailscale up --ssh --accept-dns=true` with the auth key,
   hostname, and `tag:hermes`. `--accept-dns=true` is safe here — there
   is no etcd peer-TLS constraint on this VM. The firewall is attached
@@ -33,10 +33,10 @@ A single flat root — no modules — split by concern:
   recreate. No `hcloud_network` — a tailnet-only standalone VM does not
   need a private net, and adding one later forces a rebuild.
 - `onepassword.tf` — secret sourcing through the local `op` CLI session.
-  Only the hcloud token is an `ephemeral` resource (provider auth —
-  never in state). The SSH public key and the Tailscale auth key are
-  plain `onepassword_item` data sources because `hcloud_server.user_data`
-  cannot take ephemeral values: the auth key lands in state in plaintext.
+  The hcloud token is an `ephemeral` resource (provider auth — never in
+  state). The Tailscale auth key is a plain `onepassword_item` data
+  source because `hcloud_server.user_data` cannot take ephemeral values:
+  the auth key lands in state. The SSH public key is looked up in Hetzner.
   The key item is `tailscale-auth-key-hermes`, tagged `tag:hermes`;
   auth-key tags are fixed at creation, so the key must be created for
   this VM. Manual prerequisite: create the key tagged `tag:hermes` and
@@ -91,14 +91,13 @@ references this VM.
 ## Integration
 
 - Consumes: the Hetzner Cloud API (token from 1Password), the Tailnet
-  (auth key tagged `tag:hermes`), and the 1Password SSH key item. No
+  (auth key tagged `tag:hermes`), and an existing Hetzner SSH key. No
   cluster dependency.
 - Consumed by: the operator on a Tailnet-joined host with an `op`
   session; the (future, manually installed) hermes agent daemon on the
   VM itself.
-- Cross-repo: the `tag:hermes` ACL identity and `tagOwners` entry live
-  in the Tailnet policy, not in this repo — see
-  `docs/homelab-ecosystem.md`.
+- The `tag:hermes` identity and `tagOwners` entry live in the policy
+  managed by `terraform/tailnet/` — see `docs/homelab-ecosystem.md`.
 - State is local and unencrypted and contains the Tailscale auth key
   (via `user_data`) — enable `TF_ENCRYPTION` before the first apply on a
   new machine.

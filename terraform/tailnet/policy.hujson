@@ -1,0 +1,41 @@
+// Existing tailnet policy. The broad grant is preserved intentionally; review
+// any access restrictions separately from the initial adoption.
+{
+  "grants": [
+    // Allow all connections between matching network destinations.
+    {"src": ["*"], "dst": ["*"], "ip": ["*"]},
+    // Services require an explicit service or service-tag destination.
+    {"src": ["autogroup:member"], "dst": ["tag:homelab-svc"], "ip": ["*"]},
+  ],
+  "ssh": [
+    {
+      "action": "check",
+      "src": ["autogroup:member"],
+      "dst": ["autogroup:self"],
+      "users": ["autogroup:nonroot", "root"],
+    },
+    {
+      "action": "check",
+      "src": ["autogroup:member"],
+      "dst": ["tag:homelab"],
+      "users": ["autogroup:nonroot", "root"],
+    },
+    {
+      "action": "accept",
+      "src": ["autogroup:member"],
+      "dst": ["tag:hermes"],
+      "users": ["root", "ubuntu"],
+    },
+  ],
+  "tagOwners": {
+    "tag:hermes": ["tag:hermes"],
+    "tag:homelab": ["autogroup:admin"],
+    "tag:homelab-svc": ["autogroup:admin"],
+  },
+  "nodeAttrs": [],
+  "autoApprovers": {
+    "services": {
+      "tag:homelab-svc": ["tag:homelab"],
+    },
+  },
+}

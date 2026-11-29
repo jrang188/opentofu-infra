@@ -1,5 +1,5 @@
 variable "service_tag" {
-  description = "Tailscale tag every Service in this module carries. Must be listed in tagOwners and be the key of the ACL's tag-based grant and autoApprover."
+  description = "Tailscale tag used by new Services. Must match tagOwners, the grant, and the auto-approver in policy.hujson."
   type        = string
   default     = "tag:homelab-svc"
 

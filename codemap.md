@@ -4,20 +4,22 @@
 
 Personal OpenTofu infra for a home homelab: a single standalone,
 tailnet-only Hetzner Cloud VM that hosts the always-on `hermes` agent, plus
-the Tailscale Services that the NixOS homelab host advertises. Two live root
-modules (`terraform/hermes/`, `terraform/tailnet/`) with local state; no
+tailnet-wide configuration and Services the NixOS homelab host advertises.
+Two root modules (`terraform/hermes/`, `terraform/tailnet/`) with local state; no
 Kubernetes, no cluster dependency. All validation runs locally through
 pre-commit. The 3-node k3s cluster this repo previously built was
 destroyed on 2026-11-28 and its configuration was removed.
 
 ## System Entry Points
 
-- `terraform/hermes/hermes.tf` — the VM: firewall, SSH key registration,
+- `terraform/hermes/hermes.tf` — the VM: firewall, existing SSH key lookup,
   and cloud-init tailnet enrolment.
 - `terraform/hermes/onepassword.tf` — all secret sourcing (hcloud token,
   SSH key, Tailscale auth key) via the `onepassword` provider.
 - `terraform/tailnet/services.tf` — the `svc:` objects, one `for_each` over a
-  name→comment map, all tagged `tag:homelab-svc`.
+  name→tag map, using the shared service tag.
+- `terraform/tailnet/policy.hujson`, `policy.tf`, `dns.tf`, `settings.tf` —
+  complete policy, DNS, and supported tailnet settings.
 - `terraform/tailnet/onepassword.tf` — the tailnet API token (ephemeral).
 - `terraform/hermes/terraform.tf` — version + provider pins
   (`~> 1.12` for OpenTofu; `hcloud ~> 1.62`, `onepassword 3.3.1`).
@@ -39,7 +41,7 @@ destroyed on 2026-11-28 and its configuration was removed.
 | Directory | Responsibility Summary | Detailed Map |
 |---|---|---|
 | `terraform/hermes/` | The live root module: one standalone Hetzner VM for the hermes agent, tailnet-only access, cloud-init Tailscale enrolment. | [View Map](terraform/hermes/codemap.md) |
-| `terraform/tailnet/` | Tailscale Services (`svc:`) that the NixOS homelab host advertises; `for_each` over a name map, all tagged `tag:homelab-svc`. | [View Map](terraform/tailnet/codemap.md) |
+| `terraform/tailnet/` | Tailnet policy, DNS, settings, and Services (`svc:`) advertised by the NixOS homelab host. | [View Map](terraform/tailnet/codemap.md) |
 | `terraform/` | Namespace container; two live roots (`hermes/`, `tailnet/`). | [View Map](terraform/codemap.md) |
 | `docs/` | Ecosystem note, hermes host notes, and agent-session conventions. | [View Map](docs/codemap.md) |
 | `docs/agents/` | Conventions for AI/agent sessions: domain docs, issue tracker, triage labels. | [View Map](docs/agents/codemap.md) |

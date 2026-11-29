@@ -2,8 +2,8 @@
 
 Repo: personal OpenTofu infra. Two live root modules: `terraform/hermes/` (a
 single standalone, tailnet-only Hetzner Cloud VM hosting the `hermes` agent)
-and `terraform/tailnet/` (the Tailscale Services that the NixOS homelab host
-advertises). The README is the source of truth for setup, teardown, and
+and `terraform/tailnet/` (tailnet policy, DNS, settings, and Services that the
+NixOS homelab host advertises). The README is the source of truth for setup, teardown, and
 operational caveats — do not duplicate it here.
 
 The 3-node Hetzner k3s cluster this repo used to provision was destroyed on
@@ -38,7 +38,7 @@ were removed; they remain in git history.
   authenticates through the local `op` CLI session.
 - **Tailscale Services carry `tag:homelab-svc`.** That tag is the key of the
   ACL's tag-based `grants` entry and `autoApprovers.services` rule; a service
-  without it is unreachable and never auto-approved. The hosting node must
+  without it does not match these rules. The hosting node must
   carry `tag:homelab`. Do not add per-service grants — they defeat the point
   of the tag-based policy in `terraform/tailnet`.
 
