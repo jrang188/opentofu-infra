@@ -23,8 +23,10 @@
 
 locals {
   services = {
-    grafana  = "Grafana dashboards"
-    miniflux = "RSS reader"
+    grafana   = "Grafana dashboards"
+    miniflux  = "RSS reader"
+    paperless = "Document archive"
+    pocket-id = "Passkey OIDC provider"
   }
 }
 
