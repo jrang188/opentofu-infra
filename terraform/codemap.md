@@ -2,8 +2,9 @@
 
 ## Responsibility
 
-Namespace container for OpenTofu root modules. Holds one live root: the
-standalone hermes-agent VM (`hermes/`).
+Namespace container for OpenTofu root modules. Holds two live roots: the
+standalone hermes-agent VM (`hermes/`) and the Tailscale Services
+consumed by the NixOS homelab host (`tailnet/`).
 
 ## Design
 
@@ -15,6 +16,7 @@ inside the subdir that owns the root module.
 | Directory | Root module | Providers | State |
 |---|---|---|---|
 | `hermes/` | one tailnet-only VM for the hermes agent | `hcloud`, `onepassword` | local, `hermes/terraform.tfstate` |
+| `tailnet/` | Tailscale Services (`svc:`) advertised by the NixOS homelab host | `tailscale`, `onepassword` | local, `tailnet/terraform.tfstate` |
 
 ## Flow
 
@@ -23,6 +25,6 @@ apply flow.
 
 ## Integration
 
-Contains only `terraform/hermes/` (see its map). Pre-commit's
-`terraform_fmt` runs from the repo root and is recursive, so it covers
-this folder automatically.
+Contains `terraform/hermes/` and `terraform/tailnet/` (see their maps).
+Pre-commit's `terraform_fmt` runs from the repo root and is recursive, so it
+covers this folder automatically.

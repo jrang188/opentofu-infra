@@ -3,8 +3,9 @@
 ## Project Responsibility
 
 Personal OpenTofu infra for a home homelab: a single standalone,
-tailnet-only Hetzner Cloud VM that hosts the always-on `hermes` agent.
-One live root module (`terraform/hermes/`) with local state; no
+tailnet-only Hetzner Cloud VM that hosts the always-on `hermes` agent, plus
+the Tailscale Services that the NixOS homelab host advertises. Two live root
+modules (`terraform/hermes/`, `terraform/tailnet/`) with local state; no
 Kubernetes, no cluster dependency. All validation runs locally through
 pre-commit. The 3-node k3s cluster this repo previously built was
 destroyed on 2026-11-28 and its configuration was removed.
@@ -15,6 +16,9 @@ destroyed on 2026-11-28 and its configuration was removed.
   and cloud-init tailnet enrolment.
 - `terraform/hermes/onepassword.tf` — all secret sourcing (hcloud token,
   SSH key, Tailscale auth key) via the `onepassword` provider.
+- `terraform/tailnet/services.tf` — the `svc:` objects, one `for_each` over a
+  name→comment map, all tagged `tag:homelab-svc`.
+- `terraform/tailnet/onepassword.tf` — the tailnet API token (ephemeral).
 - `terraform/hermes/terraform.tf` — version + provider pins
   (`~> 1.12` for OpenTofu; `hcloud ~> 1.62`, `onepassword 3.3.1`).
 - `pre-commit run --all-files` — the only validation surface
@@ -35,7 +39,8 @@ destroyed on 2026-11-28 and its configuration was removed.
 | Directory | Responsibility Summary | Detailed Map |
 |---|---|---|
 | `terraform/hermes/` | The live root module: one standalone Hetzner VM for the hermes agent, tailnet-only access, cloud-init Tailscale enrolment. | [View Map](terraform/hermes/codemap.md) |
-| `terraform/` | Namespace container; one live root (`hermes/`). | [View Map](terraform/codemap.md) |
+| `terraform/tailnet/` | Tailscale Services (`svc:`) that the NixOS homelab host advertises; `for_each` over a name map, all tagged `tag:homelab-svc`. | [View Map](terraform/tailnet/codemap.md) |
+| `terraform/` | Namespace container; two live roots (`hermes/`, `tailnet/`). | [View Map](terraform/codemap.md) |
 | `docs/` | Ecosystem note, hermes host notes, and agent-session conventions. | [View Map](docs/codemap.md) |
 | `docs/agents/` | Conventions for AI/agent sessions: domain docs, issue tracker, triage labels. | [View Map](docs/agents/codemap.md) |
 

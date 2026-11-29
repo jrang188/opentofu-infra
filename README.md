@@ -2,13 +2,62 @@
 
 OpenTofu configuration for personal infrastructure.
 
-This repo currently manages one thing: a single standalone, tailnet-only
-Hetzner Cloud VM that runs the always-on `hermes` agent.
+This repo manages two independent things: a single standalone, tailnet-only
+Hetzner Cloud VM that runs the always-on `hermes` agent, and the Tailscale
+Services (`svc:` objects) that the NixOS homelab host advertises. Each is its
+own root module with its own state and lockfile.
 
 > Until 2026-11-28 this repo also provisioned a 3-node Hetzner k3s cluster
 > (kube-hetzner v3.0.1). That cluster was destroyed and its configuration,
 > Packer templates, and runbooks were removed. They remain in git history if
 > the cluster is ever rebuilt.
+
+## `terraform/tailnet` — Tailscale Services
+
+The `svc:` names that `../homelab-nix` hosts expose (`miniflux.<tailnet>.ts.net`,
+`grafana.<tailnet>.ts.net`). A node can advertise a Service endpoint but cannot
+create the Service object, so those live here.
+
+All services are tagged `tag:homelab-svc`, which is the key of the ACL's
+tag-based grant and auto-approver:
+
+```json
+"grants": [
+  { "src": ["autogroup:member"], "dst": ["tag:homelab-svc"], "ip": ["*"] }
+],
+"autoApprovers": {
+  "services": { "tag:homelab-svc": ["tag:homelab"] }
+}
+```
+
+Adding an app therefore changes no policy: one entry in `local.services`
+(`services.tf`) plus `homelab.tailscaleServices.<name>.port` in `homelab-nix`.
+
+### Prerequisites
+
+- A tailnet **API access token** (admin console → Settings → Keys → API access
+  token), stored in the 1Password `Development` vault as `tailscale-api-key`
+  in the `credential` field. Consumed as an `ephemeral` resource, so it never
+  reaches state.
+- `tag:homelab-svc` in `tagOwners`.
+
+### Usage
+
+```bash
+cd terraform/tailnet
+tofu init
+# once per pre-existing service (miniflux predates this module):
+tofu import 'tailscale_service.this["miniflux"]' svc:miniflux
+tofu plan -out=tailnet.tfplan
+tofu apply tailnet.tfplan
+```
+
+Then rebuild or restart `tailscale-serve-services.service` on the host so it
+advertises the endpoint; the auto-approver approves it.
+
+Teardown deletes the Service objects (their MagicDNS names and VIPs) but not
+the host's local endpoints — `tailscale serve clear svc:<name>` there.
+
 
 ## `terraform/hermes` — hermes agent VM
 
