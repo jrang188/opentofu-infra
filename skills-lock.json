@@ -5,10 +5,12 @@
       "source": "hashicorp/agent-skills",
       "sourceType": "github",
       "skillPath": "plugins/terraform/skills/refactor-module/SKILL.md",
-      "computedHash": "64ebe229f5556a162308cbdf7c240d36de58dd2a0106734fa23f946a2c83864d"
+      "computedHash": "64ebe229f5556a162308cbdf7c240d36de58dd2a0106734fa23f946a2c83864d",
+      "commit": "5e30fa5c867ba6777c37e4206babfd08049c396f"
     },
     "terraform-search-import": {
       "source": "hashicorp/agent-skills",
+      "commit": "5e30fa5c867ba6777c37e4206babfd08049c396f",
       "sourceType": "github",
       "skillPath": "plugins/terraform/skills/terraform-search-import/SKILL.md",
       "computedHash": "7108fbb27c4cf308b4b01c1ca00d20d10c61a0efb9b2d0d4eeea24f0b3255a0e"
@@ -17,16 +19,19 @@
       "source": "antonbabenko/terraform-skill",
       "sourceType": "github",
       "skillPath": "skills/terraform-skill/SKILL.md",
-      "computedHash": "6366eb4dae431c0eca0c9714447a6ff9ab7fe658eae1f7e0608b5e4141e64c02"
+      "computedHash": "fed45b5fbf7dd143f8d506f58e8ec7ab3896c6f8cc05ab45bea1a58f3c31e101",
+      "commit": "f5a195992d84c8fb075b0176d666967cd07d2081"
     },
     "terraform-style-guide": {
       "source": "hashicorp/agent-skills",
+      "commit": "5e30fa5c867ba6777c37e4206babfd08049c396f",
       "sourceType": "github",
       "skillPath": "plugins/terraform/skills/terraform-style-guide/SKILL.md",
       "computedHash": "39a686ad7d71d99e5fbead0a5cbd666c096af8d38d152f7597eb314e5b2b622c"
     },
     "terraform-test": {
       "source": "hashicorp/agent-skills",
+      "commit": "5e30fa5c867ba6777c37e4206babfd08049c396f",
       "sourceType": "github",
       "skillPath": "plugins/terraform/skills/terraform-test/SKILL.md",
       "computedHash": "8c66c1856320d5b74eb54b89f9c2553ff7e5733bfc08135edd922830287d0c0f"
