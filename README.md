@@ -50,11 +50,31 @@ policy: one entry in `local.services`
 
 ### Usage
 
-The policy, DNS, settings, and four services have been adopted into local
+The policy, DNS, settings, and all six Services have been adopted into local
 state. Keep that state safe and confirm state ownership before managing these
 objects from another machine. Back up the existing policy and state before
 changes, and inspect every planned change. The policy resource owns the entire
 policy, including tags and SSH.
+
+Confirm the adoption before planning — this should list nine addresses:
+
+```bash
+tofu state list
+```
+
+If the local state is lost or replaced, re-adopt the existing objects instead
+of creating them. Do not apply against an empty state: it tries to overwrite the
+live policy (which `tailscale_acl` refuses with "Overwrite Protected") and to
+re-create Services that already exist.
+
+```bash
+tofu import tailscale_acl.tailnet acl
+tofu import tailscale_tailnet_settings.tailnet tailnet_settings
+tofu import tailscale_dns_configuration.tailnet dns_configuration
+for name in glance grafana karakeep miniflux paperless pocket-id; do
+  tofu import "tailscale_service.this[\"$name\"]" "svc:$name"
+done
+```
 
 ```bash
 cd terraform/tailnet
