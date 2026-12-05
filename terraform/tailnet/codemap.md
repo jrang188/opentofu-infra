@@ -4,7 +4,7 @@
 
 Tailnet-wide policy, DNS, settings, and Tailscale Services (`svc:<name>`)
 that the NixOS hosts in `../homelab-nix` advertise. The policy, DNS
-configuration, settings, and all four existing Services are adopted into
+configuration, settings, and all six Services are adopted into
 local state.
 
 ## Design
@@ -22,11 +22,11 @@ local state.
   180-day key duration, passive route failover, and the existing approval
   and logging choices.
 - `services.tf` has one `tailscale_service.this` resource with `for_each`
-  over `local.services` (name → tag). All four Services — `grafana`,
-  `miniflux`, `paperless`, and `pocket-id` — carry `var.service_tag`
-  (`tag:homelab-svc`), which is what the policy's tag-based `grants` entry
-  and `autoApprovers.services` key match. Adding an app is one entry here
-  plus one line of Nix (`homelab.tailscaleServices.<name>.port`).
+  over `local.services` (name → tag). All six Services — `glance`,
+  `grafana`, `karakeep`, `miniflux`, `paperless`, and `pocket-id` — carry
+  `var.service_tag` (`tag:homelab-svc`), which is what the policy's tag-based
+  `grants` entry and `autoApprovers.services` key match. Adding an app is one
+  entry here plus one line of Nix (`homelab.tailscaleServices.<name>.port`).
 - `ports` is always `tcp:443`: Tailscale terminates TLS. The backend port
   belongs to the host, not to the service identity.
 - `terraform.tf` pins OpenTofu `~> 1.12`, `tailscale/tailscale ~> 0.30`,
@@ -67,4 +67,5 @@ svc:<name>` on the host and drop its `homelab.tailscaleServices` entry.
 - The policy also owns `tag:hermes` / `tag:homelab` ownership and the SSH
   rules for both, so policy changes affect the whole tailnet, including the
   hermes VM in `../hermes`.
-- All four services existed before adoption and are tracked in local state.
+- The original four Services existed before adoption; `glance` and `karakeep`
+  were added later. All six are tracked in state.
