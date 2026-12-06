@@ -1,0 +1,7 @@
+# Copy to terraform.tfvars. No secrets — the Cloudflare API token comes from
+# 1Password via the onepassword provider.
+
+cloudflare_account_id = "0123456789abcdef0123456789abcdef"
+state_bucket_name     = "tofu-state"
+backup_bucket_name    = "hermes-backup"
+bucket_location       = "weur"
