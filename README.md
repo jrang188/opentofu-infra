@@ -2,15 +2,132 @@
 
 OpenTofu configuration for personal infrastructure.
 
-This repo manages two independent things: a single standalone, tailnet-only
-Hetzner Cloud VM that runs the always-on `hermes` agent, and tailnet policy,
-DNS, settings, and Services (`svc:` objects). Each is its own root module with
-its own state and lockfile.
+This repo manages three independent things: a single standalone, tailnet-only
+Hetzner Cloud VM that runs the always-on `hermes` agent, tailnet policy,
+DNS, settings, and Services (`svc:` objects), and the Cloudflare R2 buckets
+that hold OpenTofu state and the hermes backup. Each is its own root module
+with its own state and lockfile.
 
 > Until 2026-11-28 this repo also provisioned a 3-node Hetzner k3s cluster
 > (kube-hetzner v3.0.1). That cluster was destroyed and its configuration,
 > Packer templates, and runbooks were removed. They remain in git history if
 > the cluster is ever rebuilt.
+
+## `terraform/r2` — state and backup buckets
+
+Two Cloudflare R2 buckets, both held inside the R2 free tier (10 GB-month of
+Standard storage, 1M Class A / 10M Class B operations per month, free egress):
+
+| Bucket | Purpose |
+|---|---|
+| `tofu-state` | `backend "s3"` target for `terraform/hermes` and `terraform/tailnet` |
+| `hermes-backup` | restic repository for the hermes VM (see [`docs/hermes-backup-r2.md`](docs/hermes-backup-r2.md)) |
+
+This is the **bootstrap root**: it has no `backend` block, because it creates
+the bucket the other two roots keep their state in. Its own state stays local
+(`terraform/r2/terraform.tfstate`) and holds no secret — the Cloudflare API
+token is an `ephemeral` resource.
+
+### Prerequisites
+
+1. **R2 enabled on the Cloudflare account.** Enabling it requires a payment
+   method on file even if usage stays inside the free tier; the account ID is
+   under R2 > Account details.
+2. **One account API token** with the single permission group
+   `Workers R2 Storage Write`, stored in the 1Password `Development` vault as
+   `cloudflare-r2-api-token` in the `credential` field. Consumed as an
+   `ephemeral` resource, so it never reaches state. Create it from the R2 page
+   (Manage API tokens); that page is the only place Cloudflare shows the value.
+3. **Two R2 S3 credential pairs**, one per bucket, created the same way with
+   the "Object Read & Write" permission scoped to that single bucket:
+   `r2-tofu-state` and `r2-hermes-backup`. Access Key ID goes in the item's
+   `username` field, Secret Access Key in `credential`.
+4. **`.env.tofu`** at the repo root: copy `.env.tofu.example` and paste the
+   two op:// references plus the `s3_endpoint` output. Gitignored; every
+   `tofu` command against a remote state runs through it.
+
+### Usage
+
+```bash
+cd terraform/r2
+cp terraform.tfvars.example terraform.tfvars   # fill in cloudflare_account_id
+tofu init
+tofu plan -out=r2.tfplan
+tofu apply r2.tfplan
+tofu output s3_endpoint                        # -> AWS_ENDPOINT_URL_S3 in .env.tofu
+```
+
+Next step is **not** `tofu init` in the other roots: they cannot reach the state
+bucket until it exists, and their `tofu init` is the state migration. Follow
+"State backend" → "Migrating an existing local state" below.
+
+`terraform.tfvars` here holds only the account ID and bucket names, so it is
+committable in the same way as `terraform/hermes/terraform.tfvars` — nothing in
+it is a secret.
+
+`cloudflare_r2_bucket.state` carries `prevent_destroy`. R2 also refuses to
+delete a non-empty bucket, so this root cannot take the state of the other two
+down by accident.
+
+### Limits that shape the design
+
+- **R2 implements no S3 versioning API** (`PutBucketVersioning` /
+  `GetBucketVersioning` are unimplemented), so the state bucket has no
+  previous-object history. A truncated or corrupted state object has to come
+  from the backup instead — hence the local state copy and
+  `docs/hermes-backup-r2.md`.
+- **`location` is fixed at creation.** It is a hint, not a guarantee, and
+  changing it on a live bucket plans a replace that `prevent_destroy` blocks.
+  The default `weur` is chosen for the Hetzner `fsn1` writer.
+- **Access is entirely token-based.** R2 has no bucket policies or ACLs, so the
+  only thing standing between a leaked credential and the state is the token's
+  bucket scope. Keep the two tokens separate and bucket-scoped.
+
+## State backend
+
+Both live roots keep state in `tofu-state` over the S3 API. The backend blocks
+are deliberately **partial**: bucket and key are literal, while the endpoint and
+credentials come from the environment. Backends cannot interpolate variables,
+so the endpoint — and with it the account ID — lives only in `.env.tofu`, which
+is also the only home for `TF_ENCRYPTION`.
+
+```bash
+cd terraform/hermes      # or terraform/tailnet
+op run --env-file=../../.env.tofu -- tofu plan
+```
+
+`tofu init -backend=false` (what the `terraform_validate` pre-commit hook runs)
+needs none of that, so commits and reviews stay credential-free.
+
+### Migrating an existing local state
+
+The migration moves the state of a root that has already been applied, so run
+it where that state currently lives, and do not run it against an empty
+directory:
+
+```bash
+cd terraform/hermes
+tofu state list                       # non-empty, and the count you expect
+cp terraform.tfstate terraform.tfstate.pre-r2-backup
+op run --env-file=../../.env.tofu -- tofu init -migrate-state
+tofu state list                       # same objects, now read from R2
+op run --env-file=../../.env.tofu -- tofu plan   # expect: no changes
+```
+
+`TF_ENCRYPTION` comes from `.env.tofu`, like everything else here — `op run`
+exports it for the whole command, including the `init` that reads the old local
+state.
+
+The local copy is not garbage: with no bucket versioning, it is the only
+pre-migration snapshot. Keep it until the backup runbook is in place.
+
+### Locks and recovery
+
+`use_lockfile = true` uses R2's conditional PUT (`If-None-Match`) instead of
+DynamoDB. A stuck lock is released with `tofu force-unlock <id>` and, if the
+object is still there, by deleting `<key>.tflock` from the bucket. One known
+upstream caveat: a lock write whose response is lost can 412 against itself on
+retry and stay held ([opentofu#4405](https://github.com/opentofu/opentofu/issues/4405)).
 
 ## `terraform/tailnet` — Tailscale configuration
 
@@ -50,11 +167,13 @@ policy: one entry in `local.services`
 
 ### Usage
 
-The policy, DNS, settings, and all eight Services are managed in local state.
-Keep that state safe and confirm state ownership before managing these objects
-from another machine. Back up the existing policy and state before changes, and
-inspect every planned change. The policy resource owns the entire policy,
-including tags and SSH.
+The policy, DNS, settings, and all eight Services are managed in state kept in
+Cloudflare R2 (see "State backend"). Every command below runs through
+`op run --env-file=../../.env.tofu` so the backend gets its S3 credentials;
+`.env.tofu` also carries `TF_ENCRYPTION` if you use it. Keep that state safe
+and confirm state ownership before managing these objects from another machine.
+Back up the existing policy and state before changes, and inspect every planned
+change. The policy resource owns the entire policy, including tags and SSH.
 
 Two of the eight Services are ingest backends for the hermes VM rather than
 user-facing apps: `svc:loki` (Loki HTTP on port 3100) and `svc:alloy` (Alloy
@@ -63,7 +182,8 @@ metrics to Alloy over Tailscale. Setup and verification are in
 [`docs/hermes-observability.md`](docs/hermes-observability.md); neither ingress
 requires authentication (accepted — any tailnet member can push).
 
-Confirm the adoption before planning — this should list eleven addresses:
+Confirm the adoption before planning — this should list eleven addresses
+(prefix each command with `op run --env-file=../../.env.tofu --`):
 
 ```bash
 tofu state list
@@ -85,15 +205,15 @@ done
 
 ```bash
 cd terraform/tailnet
-tofu init
-tofu plan -out=tailnet.tfplan
+op run --env-file=../../.env.tofu -- tofu init
+op run --env-file=../../.env.tofu -- tofu plan -out=tailnet.tfplan
 tofu show tailnet.tfplan
 # Only after reviewing and approving the complete plan:
-tofu apply tailnet.tfplan
+op run --env-file=../../.env.tofu -- tofu apply tailnet.tfplan
 ```
 
-The saved plan and local state may contain sensitive configuration; protect
-them and enable state encryption as described in Operational notes. To recover
+The saved plan may contain sensitive configuration; protect it and keep
+state encryption enabled as described in Operational notes. To recover
 from an unwanted policy change, prepare and review a new plan using the saved
 policy; restore state only using an appropriate state recovery procedure.
 
@@ -143,9 +263,9 @@ sizing defaults are fine. Then:
 
 ```bash
 cd terraform/hermes
-tofu init
-tofu plan -out=hermes.tfplan
-tofu apply hermes.tfplan
+op run --env-file=../../.env.tofu -- tofu init
+op run --env-file=../../.env.tofu -- tofu plan -out=hermes.tfplan
+op run --env-file=../../.env.tofu -- tofu apply hermes.tfplan
 ```
 
 The auth key appears in the plan under `hcloud_server.hermes.user_data` — it is
@@ -203,15 +323,20 @@ Run against everything once, before the first real commit:
 pre-commit run --all-files
 ```
 
-`terraform_validate` does a real `tofu init` on first run — it needs network
-access and is the slowest hook. Later runs reuse the cached `.terraform/`.
+`terraform_validate` does a real `tofu init -backend=false` on first run — it
+needs network access for providers and is the slowest hook, but it never
+touches the R2 backend, so no credentials or `.env.tofu` are needed to commit.
+Later runs reuse the cached `.terraform/`.
 
 ### Operational notes
 
-- **State is local and unencrypted.** It contains the Tailscale auth key via
-  `hcloud_server.hermes.user_data`. Consider
-  [OpenTofu state encryption](https://opentofu.org/docs/language/state/encryption/),
-  supplied via the `TF_ENCRYPTION` environment variable so no passphrase lands
-  in the repo. Easiest to enable before the first apply.
+- **State is in Cloudflare R2** (`tofu-state`), which encrypts objects at rest
+  and keeps no previous versions. It still contains the Tailscale auth key via
+  `hcloud_server.hermes.user_data`, and the R2 token that can read it is the
+  only control in front of it. Keep
+  [OpenTofu state encryption](https://opentofu.org/docs/language/state/encryption/)
+  on as well, supplied via `TF_ENCRYPTION` in `.env.tofu` so no passphrase
+  lands in the repo: bucket-level encryption does not cover a leaked token, and
+  state-level encryption does.
 - **`delete_protection` is still off.** Flip it on once the agent's data lives
   on the VM (TODO in `terraform/hermes/hermes.tf`).
