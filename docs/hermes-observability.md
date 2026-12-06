@@ -1,6 +1,8 @@
 # hermes observability setup (manual)
 
 Date: 2026-12-05
+Status: applied 2026-12-06 to the running VM (Hetzner image `465406235`).
+All three steps are installed and verified; this stays as the rebuild script.
 Host: `hermes` (100.125.19.33), `hermes.tail8255cc.ts.net`
 Scope: manual steps after `terraform/tailnet` has created `svc:loki` and
 `svc:alloy`. Nothing here is in Terraform state; redo it after a
@@ -34,6 +36,19 @@ OpenTofu plan/apply):
 
 ```bash
 tailscale serve status
+```
+
+A serve run that races approval exits 0 and leaves the VIP answering 503 —
+it does not recover on its own. If either endpoint 503s, re-run its
+`tailscale serve --service=...` line (or
+`systemctl restart tailscale-serve-services` on liberty-prime) and retest.
+The proxy config was not the problem.
+
+```bash
+curl -fsS -o /dev/null -w '%{http_code}\n' https://loki.tail8255cc.ts.net/ready
+curl -fsS -o /dev/null -w '%{http_code}\n' -X POST \
+  -H 'Content-Type: application/json' -d '{}' \
+  https://alloy.tail8255cc.ts.net/v1/metrics
 ```
 
 ## Prerequisite: snapshot the VM
