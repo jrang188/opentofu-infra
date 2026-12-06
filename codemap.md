@@ -27,6 +27,8 @@ destroyed on 2026-11-28 and its configuration was removed.
   (`fmt`, `validate`, `tflint`, `trivy`).
 - `README.md` — setup, teardown, and operational notes.
 - `docs/hermes-vm-bootstrap.md` — by-hand host preparation.
+- `docs/hermes-observability.md` — by-hand hermes node_exporter/Alloy/OTLP
+  setup.
 - `docs/homelab-ecosystem.md` — post-k3s ecosystem note and the
   `tag:hermes` Tailscale contract.
 - `docs/agents/` — conventions for agent sessions (issue tracker,

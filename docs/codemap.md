@@ -8,7 +8,7 @@ hermes host notes, the post-k3s ecosystem note, and agent-session conventions.
 
 ## Design
 
-Three sub-areas:
+Four sub-areas:
 
 - `homelab-ecosystem.md` — the only top-level ecosystem file: the
   decommissioned k3s cluster in one paragraph, then the `tag:hermes` Tailscale
@@ -18,6 +18,9 @@ Three sub-areas:
   `hermes-vm-bootstrap.md` — the by-hand host preparation performed on the
   `hermes` VM (non-sudo service account, rootless Docker). Neither is in
   Terraform state.
+- `hermes-observability.md` — the by-hand `node_exporter` / Alloy / OTLP
+  setup that feeds the hermes VM's host metrics, journal, and gateway health
+  into the liberty-prime stack over Tailscale. Also not in Terraform state.
 - `agents/` — conventions for AI/agent sessions: how to consume domain docs
   (`domain.md`), how to use the GitHub issue tracker (`issue-tracker.md`), and
   the triage label vocabulary (`triage-labels.md`).

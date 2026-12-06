@@ -4,8 +4,7 @@
 
 Tailnet-wide policy, DNS, settings, and Tailscale Services (`svc:<name>`)
 that the NixOS hosts in `../homelab-nix` advertise. The policy, DNS
-configuration, settings, and all six Services are adopted into
-local state.
+configuration, settings, and all eight Services are managed in local state.
 
 ## Design
 
@@ -22,11 +21,14 @@ local state.
   180-day key duration, passive route failover, and the existing approval
   and logging choices.
 - `services.tf` has one `tailscale_service.this` resource with `for_each`
-  over `local.services` (name → tag). All six Services — `glance`,
-  `grafana`, `karakeep`, `miniflux`, `paperless`, and `pocket-id` — carry
-  `var.service_tag` (`tag:homelab-svc`), which is what the policy's tag-based
-  `grants` entry and `autoApprovers.services` key match. Adding an app is one
-  entry here plus one line of Nix (`homelab.tailscaleServices.<name>.port`).
+  over `local.services` (name → tag). All eight Services — `alloy`,
+  `glance`, `grafana`, `karakeep`, `loki`, `miniflux`, `paperless`, and
+  `pocket-id` — carry `var.service_tag` (`tag:homelab-svc`), which is what the
+  policy's tag-based `grants` entry and `autoApprovers.services` key match.
+  Adding an app is one entry here plus one line of Nix
+  (`homelab.tailscaleServices.<name>.port`). `alloy` (OTLP HTTP 4318) and
+  `loki` (HTTP 3100) are ingest backends for the hermes VM, not user-facing
+  apps; the rest are apps the homelab host advertises.
 - `ports` is always `tcp:443`: Tailscale terminates TLS. The backend port
   belongs to the host, not to the service identity.
 - `terraform.tf` pins OpenTofu `~> 1.12`, `tailscale/tailscale ~> 0.30`,
@@ -67,5 +69,5 @@ svc:<name>` on the host and drop its `homelab.tailscaleServices` entry.
 - The policy also owns `tag:hermes` / `tag:homelab` ownership and the SSH
   rules for both, so policy changes affect the whole tailnet, including the
   hermes VM in `../hermes`.
-- The original four Services existed before adoption; `glance` and `karakeep`
-  were added later. All six are tracked in state.
+- The original four Services existed before adoption; `glance`, `karakeep`,
+  `alloy`, and `loki` were added later. All eight are tracked in state.

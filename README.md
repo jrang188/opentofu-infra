@@ -50,13 +50,20 @@ policy: one entry in `local.services`
 
 ### Usage
 
-The policy, DNS, settings, and all six Services have been adopted into local
-state. Keep that state safe and confirm state ownership before managing these
-objects from another machine. Back up the existing policy and state before
-changes, and inspect every planned change. The policy resource owns the entire
-policy, including tags and SSH.
+The policy, DNS, settings, and all eight Services are managed in local state.
+Keep that state safe and confirm state ownership before managing these objects
+from another machine. Back up the existing policy and state before changes, and
+inspect every planned change. The policy resource owns the entire policy,
+including tags and SSH.
 
-Confirm the adoption before planning — this should list nine addresses:
+Two of the eight Services are ingest backends for the hermes VM rather than
+user-facing apps: `svc:loki` (Loki HTTP on port 3100) and `svc:alloy` (Alloy
+OTLP HTTP on port 4318). Hermes pushes its journal to Loki and its gateway
+metrics to Alloy over Tailscale. Setup and verification are in
+[`docs/hermes-observability.md`](docs/hermes-observability.md); neither ingress
+requires authentication (accepted — any tailnet member can push).
+
+Confirm the adoption before planning — this should list eleven addresses:
 
 ```bash
 tofu state list
@@ -71,7 +78,7 @@ re-create Services that already exist.
 tofu import tailscale_acl.tailnet acl
 tofu import tailscale_tailnet_settings.tailnet tailnet_settings
 tofu import tailscale_dns_configuration.tailnet dns_configuration
-for name in glance grafana karakeep miniflux paperless pocket-id; do
+for name in alloy glance grafana karakeep loki miniflux paperless pocket-id; do
   tofu import "tailscale_service.this[\"$name\"]" "svc:$name"
 done
 ```
@@ -163,6 +170,11 @@ Host preparation done by hand so far is recorded in
 [`docs/hermes-vm-bootstrap.md`](docs/hermes-vm-bootstrap.md): a non-sudo
 `hermes` service account plus rootless Docker for the agent's terminal backend.
 Neither is in Terraform state, so redo it after a destroy/apply.
+
+The by-hand observability setup — `node_exporter`, Alloy journal shipping to
+`svc:loki`, and Hermes OTLP export to `svc:alloy` — is recorded in
+[`docs/hermes-observability.md`](docs/hermes-observability.md). Also manual, so
+redo it after a destroy/apply.
 
 ### Development
 

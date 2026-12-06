@@ -21,9 +21,11 @@
 
 locals {
   services = {
+    alloy     = var.service_tag
     glance    = var.service_tag
     grafana   = var.service_tag
     karakeep  = var.service_tag
+    loki      = var.service_tag
     miniflux  = var.service_tag
     paperless = var.service_tag
     pocket-id = var.service_tag
