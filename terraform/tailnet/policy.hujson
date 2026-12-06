@@ -26,6 +26,18 @@
       "dst": ["tag:hermes"],
       "users": ["root", "ubuntu"],
     },
+    // The hermes VM is tagged, not a member, so the member rules above never
+    // match it. Tagged sources cannot use check mode, so this is accept; the
+    // user is explicit because autogroup:nonroot would also admit every other
+    // non-root account on the host. Trade-off: anything running on the hermes
+    // VM can open a passwordless root shell here, making that box the trust
+    // boundary for this host. Revisit if tag:homelab ever gains a member.
+    {
+      "action": "accept",
+      "src": ["tag:hermes"],
+      "dst": ["tag:homelab"],
+      "users": ["root"],
+    },
   ],
   "tagOwners": {
     "tag:hermes": ["tag:hermes"],

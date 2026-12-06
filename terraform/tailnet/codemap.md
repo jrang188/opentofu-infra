@@ -13,6 +13,15 @@ configuration, settings, and all eight Services are managed in local state.
   `nodeAttrs`, and `autoApprovers`. The broad
   `src: ["*"] → dst: ["*"]` grant is preserved intentionally; changing
   access is a separate policy decision.
+- The `ssh` rules are owned by intent, not by host: members may SSH to their
+  own devices and to `tag:homelab`/`tag:hermes`, and `tag:hermes` may SSH to
+  `tag:homelab` as `root` only. That last rule exists because the hermes VM
+  is tagged, so the member rules never match it; it is `accept` because
+  tagged sources cannot use `check`, and the user is explicit because
+  `autogroup:nonroot` would admit every non-root account on the host. The
+  trade-off is that the hermes VM becomes the trust boundary for the homelab
+  host (Paperless data, Grafana credentials) — revisit if `tag:homelab` gains
+  a second member.
 - `dns.tf` (`tailscale_dns_configuration.tailnet`) owns the entire DNS
   configuration: MagicDNS on, no local-DNS override, no search paths. Do not
   combine it with the provider's individual DNS resources.
