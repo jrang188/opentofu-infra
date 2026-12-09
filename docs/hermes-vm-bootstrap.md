@@ -122,6 +122,8 @@ which is not what logout or reboot does.
   Test before enabling it.
 - **Rebuild = redo this file.** None of it is in Terraform, so a `tofu destroy`
   plus apply loses it. Consider extending `user_data` if that becomes routine.
+  The data-volume mount is a separate manual step — see
+  [`hermes-data-volume.md`](hermes-data-volume.md).
 - Rootful `containerd` is disabled too; rootless spawns its own under
   `user@1000.service`.
 - **sshd still says `passwordauthentication yes`** (Hetzner image default).

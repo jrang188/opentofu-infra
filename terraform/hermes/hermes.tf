@@ -56,6 +56,16 @@ resource "hcloud_server" "hermes" {
         --accept-dns=true
     EOT
 
+  # The live server predates the install.sh `user_data` fix, and the Hetzner
+  # SSH key it was created with (id 116815800, fingerprint 07:df:…) was later
+  # deleted from the project. Both arguments are create-only, so comparing
+  # them to the current config would force a replacement of the server that
+  # holds the agent's data. Ignore drift on this adopted server; a deliberate
+  # rebuild still uses the current `user_data` and `ssh_keys` at creation.
+  lifecycle {
+    ignore_changes = [user_data, ssh_keys]
+  }
+
   # TODO: set `delete_protection = true` once the agent install and its data
   # live on this box; unprotected until then. No private network either — a
   # tailnet-only standalone VM doesn't need one, and adding one would force

@@ -20,3 +20,17 @@ output "tailscale_hostname" {
 # Tailscale at boot, not by Hetzner, so Terraform never learns it. Read it from
 # `tailscale status` (or use the MagicDNS name above, which is what the tailnet
 # resolves to anyway) instead of inventing an attribute here.
+
+# --- Data volume ------------------------------------------------------------
+
+output "hermes_data_volume_id" {
+  description = "Hetzner Cloud ID of the .hermes data volume."
+  value       = hcloud_volume.hermes_data.id
+  sensitive   = false
+}
+
+output "hermes_data_volume_device" {
+  description = "Kernel by-id path of the data volume, for /etc/fstab. Use the mountpoint, not this path, for rsync."
+  value       = hcloud_volume.hermes_data.linux_device
+  sensitive   = false
+}

@@ -106,9 +106,10 @@ the host's local endpoints — `tailscale serve clear svc:<name>` there.
 
 ## `terraform/hermes` — hermes agent VM
 
-A single standalone Hetzner Cloud VM (`cx22`, `ubuntu-24.04`, `fsn1` by
-default) for the always-on "hermes agent" daemon. Independent root module with
-its own state and lockfile.
+A single standalone Hetzner Cloud VM (`cx23`, `ubuntu-26.04`, `hel1` as
+deployed; the variable defaults are `cx22`, `ubuntu-24.04`, `fsn1`) for the
+always-on "hermes agent" daemon. Independent root module with its own state and
+lockfile.
 
 | | |
 |---|---|
@@ -158,18 +159,32 @@ tailscale status | grep hermes
 ssh hermes.tailXXXX.ts.net
 ```
 
-Teardown: `tofu destroy` from `terraform/hermes` — nothing else references this
-VM.
+Teardown: `tofu destroy` from `terraform/hermes`. The data volume is
+delete-protected, so destroy fails until `delete_protection` is set to `false`
+in `volume.tf` and applied — see "Data volume". Destroying the volume deletes
+the agent's data.
 
 Installing the hermes agent on the VM is a manual follow-up, not a Terraform
-concern. The VM's only Terraform-guaranteed properties are: it exists, it has no
-public ingress, and it is enrolled in the tailnet as `tag:hermes` with MagicDNS
-and Tailscale SSH on.
+concern. The VM's Terraform-guaranteed properties are: it exists, it has no
+public ingress, it is enrolled in the tailnet as `tag:hermes` with MagicDNS
+and Tailscale SSH on, and it has a delete-protected data volume attached.
 
 Host preparation done by hand so far is recorded in
 [`docs/hermes-vm-bootstrap.md`](docs/hermes-vm-bootstrap.md): a non-sudo
 `hermes` service account plus rootless Docker for the agent's terminal backend.
 Neither is in Terraform state, so redo it after a destroy/apply.
+
+### Data volume
+
+`/home/hermes/.hermes` lives on a separate Hetzner Cloud Volume
+(`hcloud_volume.hermes_data`, 50 GB by default), not on the 38 GB root disk, so
+it can grow without changing the server type. Terraform creates, attaches,
+formats, and protects the volume; mounting it and moving the existing data are
+by hand. See [`docs/hermes-data-volume.md`](docs/hermes-data-volume.md) for the
+fstab/systemd setup, the one-time migration, growth, and teardown.
+
+The volume is **not** covered by Hetzner server backups or snapshots, and there
+is no recurring backup of `.hermes` yet.
 
 The by-hand observability setup — `node_exporter`, Alloy journal shipping to
 `svc:loki`, and Hermes OTLP export to `svc:alloy` — is recorded in

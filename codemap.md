@@ -14,6 +14,8 @@ destroyed on 2026-11-28 and its configuration was removed.
 
 - `terraform/hermes/hermes.tf` — the VM: firewall, existing SSH key lookup,
   and cloud-init tailnet enrolment.
+- `terraform/hermes/volume.tf` — the delete-protected ext4 data volume for
+  `/home/hermes/.hermes`; mounting and migration are manual.
 - `terraform/hermes/onepassword.tf` — all secret sourcing (hcloud token,
   SSH key, Tailscale auth key) via the `onepassword` provider.
 - `terraform/tailnet/services.tf` — the `svc:` objects, one `for_each` over a
@@ -27,6 +29,8 @@ destroyed on 2026-11-28 and its configuration was removed.
   (`fmt`, `validate`, `tflint`, `trivy`).
 - `README.md` — setup, teardown, and operational notes.
 - `docs/hermes-vm-bootstrap.md` — by-hand host preparation.
+- `docs/hermes-data-volume.md` — data-volume mount, migration, growth, and
+  teardown.
 - `docs/hermes-observability.md` — by-hand hermes node_exporter/Alloy/OTLP
   setup.
 - `docs/homelab-ecosystem.md` — post-k3s ecosystem note and the
@@ -42,7 +46,7 @@ destroyed on 2026-11-28 and its configuration was removed.
 
 | Directory | Responsibility Summary | Detailed Map |
 |---|---|---|
-| `terraform/hermes/` | The live root module: one standalone Hetzner VM for the hermes agent, tailnet-only access, cloud-init Tailscale enrolment. | [View Map](terraform/hermes/codemap.md) |
+| `terraform/hermes/` | The live root module: one standalone Hetzner VM for the hermes agent, tailnet-only access, cloud-init Tailscale enrolment, and a delete-protected data volume for the agent's state. | [View Map](terraform/hermes/codemap.md) |
 | `terraform/tailnet/` | Tailnet policy, DNS, settings, and Services (`svc:`) advertised by the NixOS homelab host. | [View Map](terraform/tailnet/codemap.md) |
 | `terraform/` | Namespace container; two live roots (`hermes/`, `tailnet/`). | [View Map](terraform/codemap.md) |
 | `docs/` | Ecosystem note, hermes host notes, and agent-session conventions. | [View Map](docs/codemap.md) |

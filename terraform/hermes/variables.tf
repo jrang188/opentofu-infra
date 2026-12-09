@@ -12,7 +12,7 @@ variable "hermes_server_name" {
 }
 
 variable "hermes_server_type" {
-  description = "Hetzner Cloud server type for the hermes VM. Bump to cx32/cx42 for more RAM if the agent proves memory-hungry."
+  description = "Hetzner Cloud server type for the hermes VM. Bump to cx33/cx43 for more RAM if the agent proves memory-hungry; grow disk via hermes_data_volume_size, not the server type."
   type        = string
   default     = "cx22"
 
@@ -86,4 +86,20 @@ variable "tailscale_magicdns_domain" {
   }
 
   nullable = false
+}
+
+variable "hermes_data_volume_size" {
+  description = "Size in GB of the data volume mounted at /home/hermes/.hermes. Growable online (size bump + resize2fs), never shrinkable."
+  type        = number
+  default     = 50
+  nullable    = false
+
+  validation {
+    condition = (
+      var.hermes_data_volume_size >= 10 &&
+      var.hermes_data_volume_size <= 10240 &&
+      var.hermes_data_volume_size == floor(var.hermes_data_volume_size)
+    )
+    error_message = "hermes_data_volume_size must be a whole number of GB between 10 and 10240, Hetzner's volume limits."
+  }
 }
