@@ -31,15 +31,16 @@ automounted. Add the fstab entry on the VM, using the device from the output:
 
 `nofail` keeps the VM bootable when the volume is unavailable. The gateway must
 not start against the empty mountpoint, though — its `ExecStart` binary and all
-of its state live on the volume — so both user units depend on the mount:
+of its state live on the volume — so every unit that lives inside `.hermes` is
+gated on the mount:
 
 ```bash
 runuser -u hermes -- env HOME=/home/hermes bash -c '
-  for unit in hermes-gateway docker; do
+  for unit in hermes-gateway docker syncthing; do
     install -d -m 755 "$HOME/.config/systemd/user/${unit}.service.d"
     cat > "$HOME/.config/systemd/user/${unit}.service.d/volume.conf" <<EOF
 [Unit]
-RequiresMountsFor=/home/hermes/.hermes
+ConditionPathIsMountPoint=/home/hermes/.hermes
 EOF
   done
 '
@@ -47,8 +48,15 @@ runuser -u hermes -- env XDG_RUNTIME_DIR=/run/user/1000 \
   systemctl --user daemon-reload
 ```
 
+`ConditionPathIsMountPoint`, not `RequiresMountsFor`: a *user* manager has no
+`.mount` units to order against, so `RequiresMountsFor` is accepted and silently
+ignored. Linger is enabled on this VM (`loginctl show-user hermes -p Linger` →
+`yes`), so these units do start at boot; the condition leaves them inactive
+instead of running against an empty directory.
+
 `docker.service` is included because the agent container bind-mounts paths
-inside `.hermes`; both daemons must wait for the volume.
+inside `.hermes`; `syncthing.service` keeps its config, index, and device
+identity there, so starting it on an empty tree would mint a new identity.
 
 ## Moving the existing data (one-time)
 
@@ -92,9 +100,15 @@ runuser -u hermes -- env XDG_RUNTIME_DIR=/run/user/1000 \
 # stop anything still listed, then:
 runuser -u hermes -- env XDG_RUNTIME_DIR=/run/user/1000 \
   systemctl --user stop docker.service
+runuser -u hermes -- env XDG_RUNTIME_DIR=/run/user/1000 \
+  systemctl --user stop syncthing.service
 
 fuser -vm /home/hermes/.hermes   # no output = nothing left writing to it
 ```
+
+`syncthing` runs with `--home=/home/hermes/.hermes/.config/syncthing`, so it is
+a writer too — leaving it up makes the `fuser` check fail and the delta never
+converge.
 
 The containers must be stopped before the swap: they bind-mount many paths
 inside `.hermes` and would keep writing to the hidden, old directory.
@@ -104,7 +118,7 @@ inside `.hermes` and would keep writing to the hidden, old directory.
 ```bash
 rsync -aHAX --numeric-ids --delete --info=progress2 \
   /home/hermes/.hermes/ /mnt/hermes-vol/
-rsync -aHAXn --numeric-ids --delete \
+rsync -aHAXn --numeric-ids --delete --itemize-changes \
   /home/hermes/.hermes/ /mnt/hermes-vol/   # dry run: no output = identical
 
 chown hermes:hermes /mnt/hermes-vol
@@ -119,7 +133,7 @@ mv /home/hermes/.hermes /home/hermes/.hermes.pre-volume
 mkdir /home/hermes/.hermes
 chown hermes:hermes /home/hermes/.hermes
 chmod 700 /home/hermes/.hermes
-# add the fstab entry and the two systemd drop-ins from "Mount" now
+# add the fstab entry and the three systemd drop-ins from "Mount" now
 mount /home/hermes/.hermes
 
 findmnt -no SOURCE,FSTYPE,SIZE /home/hermes/.hermes   # the volume, ext4, ~49G
@@ -130,6 +144,8 @@ ls /home/hermes/.hermes/state.db
 **6. Start and verify.**
 
 ```bash
+runuser -u hermes -- env XDG_RUNTIME_DIR=/run/user/1000 \
+  systemctl --user start syncthing.service
 runuser -u hermes -- env XDG_RUNTIME_DIR=/run/user/1000 \
   systemctl --user start docker.service
 runuser -u hermes -- env XDG_RUNTIME_DIR=/run/user/1000 \
@@ -142,7 +158,8 @@ runuser -u hermes -- env XDG_RUNTIME_DIR=/run/user/1000 \
 ```
 
 Send the agent a message, then reboot once at a convenient time and re-check
-the mount and both units. That is the real test of the fstab and drop-ins.
+the mount and all three units. That is the real test of the fstab and the
+drop-ins.
 
 **7. Clean up.**
 
