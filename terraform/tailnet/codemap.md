@@ -4,7 +4,8 @@
 
 Tailnet-wide policy, DNS, settings, and Tailscale Services (`svc:<name>`)
 that the NixOS hosts in `../homelab-nix` advertise. The policy, DNS
-configuration, settings, and all eight Services are managed in local state.
+configuration, settings, and all eight Services use the GCS state prefix
+`opentofu-infra/tailnet`.
 
 ## Design
 

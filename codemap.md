@@ -5,8 +5,9 @@
 Personal OpenTofu infra for a home homelab: a single standalone,
 tailnet-only Hetzner Cloud VM that hosts the always-on `hermes` agent, plus
 tailnet-wide configuration and Services the NixOS homelab host advertises.
-Two root modules (`terraform/hermes/`, `terraform/tailnet/`) with local state; no
-Kubernetes, no cluster dependency. All validation runs locally through
+The `terraform/hermes/` and `terraform/tailnet/` roots use separate prefixes in
+GCS; `terraform/state-bucket/` manages the bucket with local state. No
+Kubernetes or cluster dependency. All validation runs locally through
 pre-commit. The 3-node k3s cluster this repo previously built was
 destroyed on 2026-11-28 and its configuration was removed.
 
@@ -25,6 +26,10 @@ destroyed on 2026-11-28 and its configuration was removed.
 - `terraform/tailnet/onepassword.tf` — the tailnet API token (ephemeral).
 - `terraform/hermes/terraform.tf` — version + provider pins
   (`~> 1.12` for OpenTofu; `hcloud ~> 1.62`, `onepassword 3.3.1`).
+- `terraform/state-bucket/` — manage the GCS bucket and its administrator
+  grant.
+- `shell.nix` — load the OpenTofu encryption passphrase from 1Password when
+  entering the dev shell.
 - `pre-commit run --all-files` — the only validation surface
   (`fmt`, `validate`, `tflint`, `trivy`).
 - `README.md` — setup, teardown, and operational notes.
@@ -48,7 +53,7 @@ destroyed on 2026-11-28 and its configuration was removed.
 |---|---|---|
 | `terraform/hermes/` | The live root module: one standalone Hetzner VM for the hermes agent, tailnet-only access, cloud-init Tailscale enrolment, and a delete-protected data volume for the agent's state. | [View Map](terraform/hermes/codemap.md) |
 | `terraform/tailnet/` | Tailnet policy, DNS, settings, and Services (`svc:`) advertised by the NixOS homelab host. | [View Map](terraform/tailnet/codemap.md) |
-| `terraform/` | Namespace container; two live roots (`hermes/`, `tailnet/`). | [View Map](terraform/codemap.md) |
+| `terraform/` | Namespace container for the `hermes/`, `tailnet/`, and `state-bucket/` roots. | [View Map](terraform/codemap.md) |
 | `docs/` | Ecosystem note, hermes host notes, and agent-session conventions. | [View Map](docs/codemap.md) |
 | `docs/agents/` | Conventions for AI/agent sessions: domain docs, issue tracker, triage labels. | [View Map](docs/agents/codemap.md) |
 
@@ -61,9 +66,9 @@ destroyed on 2026-11-28 and its configuration was removed.
   provider, which authenticates through the local `op` CLI session —
   the machine running `tofu plan`/`apply` must have `op` installed
   and signed in. The applying host must also be on the Tailnet.
-- **State**: local and unencrypted; contains the Tailscale auth key via
-  `user_data`. Enable `TF_ENCRYPTION` before the first apply on a new
-  machine.
+- **State**: the Hermes state contains the Tailscale auth key in its 1Password
+  data source record.
+  See README "OpenTofu state" for migration, encryption, and bucket adoption.
 - **Hard rules** (full list in `AGENTS.md`): Tailscale is the only
   transport; the auth key must be reusable, non-ephemeral, and tagged
   `tag:hermes`; do not duplicate the Hetzner SSH key.

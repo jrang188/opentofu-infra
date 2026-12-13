@@ -1,10 +1,11 @@
 # AGENTS.md
 
-Repo: personal OpenTofu infra. Two live root modules: `terraform/hermes/` (a
+Repo: personal OpenTofu infra. The workload roots are `terraform/hermes/` (a
 single standalone, tailnet-only Hetzner Cloud VM hosting the `hermes` agent)
 and `terraform/tailnet/` (tailnet policy, DNS, settings, and Services that the
-NixOS homelab host advertises). The README is the source of truth for setup, teardown, and
-operational caveats — do not duplicate it here.
+NixOS homelab host advertises). `terraform/state-bucket/` manages their GCS
+bucket independently. The README is the source of truth for setup, teardown,
+state migration, and operational caveats — do not duplicate it here.
 
 The 3-node Hetzner k3s cluster this repo used to provision was destroyed on
 2026-11-28. Its module, Packer templates, runbooks, and kube-hetzner skills
@@ -44,10 +45,12 @@ were removed; they remain in git history.
 
 ## Secrets and state
 
-- State is **local and unencrypted** in this repo and contains the Tailscale
-  auth key (cloud-init `user_data`). Enable `TF_ENCRYPTION` before the first
-  apply on a new machine — see README "Operational notes".
-- Secret values are read from 1Password by the provider. Do not copy them into
+- `hermes` and `tailnet` encrypt their GCS state and saved plans with a
+  passphrase loaded from 1Password by `nix-shell`; `state-bucket` uses local
+  state. The 1Password data source stores the Tailscale auth key in Hermes
+  state. Read README "OpenTofu state" before running either workload root,
+  migrating state, or changing encryption.
+- Workload provider secrets are read from 1Password. Do not copy secrets into
   `terraform.tfvars` or commit them.
 
 ## Vendored skills (`.agents/skills/`, `.claude/skills/`)
@@ -61,9 +64,9 @@ risk-category routing), and `terraform-style-guide` / `terraform-test` /
 
 ## Pre-commit quirks
 
-- First-run `terraform_validate` does a real `tofu init` against the network;
-  it is the slowest hook and the only one that needs connectivity. Later runs
-  reuse the cached `.terraform/`.
+- First-run `terraform_validate` downloads providers via `tofu init -backend=false`;
+  it needs connectivity but no backend credentials. Later runs reuse the
+  cached `.terraform/`.
 - `terraform_trivy` is invoked with `--skip-dirs=**/.terraform` so it does not
   scan provider binaries and downloaded modules. Do not drop that flag.
 - `terraform_fmt` runs from the repo root and is recursive.

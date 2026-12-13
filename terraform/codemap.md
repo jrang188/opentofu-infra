@@ -2,10 +2,9 @@
 
 ## Responsibility
 
-Namespace container for OpenTofu root modules. Holds two live roots: the
-standalone hermes-agent VM (`hermes/`) and the tailnet-wide policy, DNS,
-settings, and Tailscale Services (`tailnet/`) consumed by the NixOS homelab
-host.
+Namespace container for OpenTofu root modules. Holds the standalone
+hermes-agent VM (`hermes/`), the tailnet-wide policy, DNS, settings, and
+Tailscale Services (`tailnet/`), and their shared state bucket (`state-bucket/`).
 
 ## Design
 
@@ -17,19 +16,19 @@ or cross-root data sources.
 
 | Directory | Root module | Providers | State |
 |---|---|---|---|
-| `hermes/` | one tailnet-only VM for the hermes agent | `hcloud`, `onepassword` | local, `hermes/terraform.tfstate` |
-| `tailnet/` | complete tailnet policy, DNS config, tailnet settings, and the `svc:` Services advertised by the NixOS homelab host | `tailscale`, `onepassword` | local, `tailnet/terraform.tfstate` |
+| `hermes/` | one tailnet-only VM for the hermes agent | `hcloud`, `onepassword` | GCS, `opentofu-infra/hermes` |
+| `tailnet/` | complete tailnet policy, DNS config, tailnet settings, and the `svc:` Services advertised by the NixOS homelab host | `tailscale`, `onepassword` | GCS, `opentofu-infra/tailnet` |
+| `state-bucket/` | state bucket and its administrator grant | `google` | local |
 
-Both roots commit their own `.terraform.lock.hcl`. Version pins are OpenTofu
+Each root commits its own `.terraform.lock.hcl`. Version pins are OpenTofu
 `~> 1.12` plus `hcloud ~> 1.62`, `tailscale ~> 0.30`, and `onepassword 3.3.1`
 as applicable. `terraform.tfstate` and `*.tfplan` files are gitignored but
 present locally.
 
 ## Flow
 
-Not applicable — passthrough. Run `tofu init` / `plan` / `apply` inside
-each root; see `terraform/hermes/codemap.md` and
-`terraform/tailnet/codemap.md` for the specific flows.
+Run `tofu init` / `plan` / `apply` inside each root. See README
+"OpenTofu state" for migration and bucket adoption.
 
 ## Integration
 

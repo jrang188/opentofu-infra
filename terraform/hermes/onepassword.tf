@@ -22,5 +22,6 @@ data "onepassword_item" "tailscale_auth_key" {
   # so reusing one with a different tag would enrol the VM under the wrong ACL
   # identity. Requirements: reusable + non-ephemeral (ephemeral keys reap
   # offline nodes), created with tag:hermes in the Tailscale admin console,
-  # stored here. The key unavoidably lands in state via user_data.
+  # stored here. This data source records the credential in state; the server
+  # uses it for cloud-init on creation.
 }

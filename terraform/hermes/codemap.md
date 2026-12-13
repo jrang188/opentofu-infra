@@ -115,6 +115,5 @@ destroy. Removing the protection and destroying deletes the agent's data.
   VM itself.
 - The `tag:hermes` identity and `tagOwners` entry live in the policy
   managed by `terraform/tailnet/` — see `docs/homelab-ecosystem.md`.
-- State is local and unencrypted and contains the Tailscale auth key
-  (via `user_data`) — enable `TF_ENCRYPTION` before the first apply on a
-  new machine.
+- State uses the GCS prefix `opentofu-infra/hermes` and contains the
+  Tailscale auth key (via `user_data`). See README "OpenTofu state".

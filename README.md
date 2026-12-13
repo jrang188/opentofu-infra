@@ -2,15 +2,104 @@
 
 OpenTofu configuration for personal infrastructure.
 
-This repo manages two independent things: a single standalone, tailnet-only
-Hetzner Cloud VM that runs the always-on `hermes` agent, and tailnet policy,
-DNS, settings, and Services (`svc:` objects). Each is its own root module with
-its own state and lockfile.
+The `hermes` and `tailnet` roots manage a tailnet-only Hetzner Cloud VM and
+its surrounding Tailscale configuration. They use separate state prefixes in
+one GCS bucket. The `state-bucket` root manages that bucket independently.
+Each root has its own lockfile.
 
 > Until 2026-11-28 this repo also provisioned a 3-node Hetzner k3s cluster
 > (kube-hetzner v3.0.1). That cluster was destroyed and its configuration,
 > Packer templates, and runbooks were removed. They remain in git history if
 > the cluster is ever rebuilt.
+
+## OpenTofu state
+
+Both workload roots use `gs://homelab-517600-tofu-state` in the
+`homelab-517600` project:
+
+- `terraform/hermes`: `opentofu-infra/hermes`
+- `terraform/tailnet`: `opentofu-infra/tailnet`
+
+For workstation access, set up Google Application Default Credentials with
+`gcloud auth application-default login --project=homelab-517600`. The identity
+running the backends needs `roles/storage.objectAdmin` on this bucket (or
+equivalent access). The existing bucket administrator already has access.
+
+OpenTofu encrypts workload state and saved plans with the passphrase in
+`Development/opentofu-state-passphrase` in 1Password. With the 1Password CLI
+signed in and the [direnv shell hook](https://direnv.net/docs/hook.html) enabled,
+approve the repository's `.envrc` once from the repository root:
+
+```bash
+direnv allow
+```
+
+Entering the repo now loads the Nix environment and reads the passphrase from
+1Password. Run plain `tofu`; leaving the repo unloads the environment. If
+1Password was locked, unlock it and run `direnv reload`. You can also enter
+the same environment with `nix-shell`. Keep the passphrase available on every
+workstation and for as long as you need to recover older state or plans.
+
+### Adopt the existing bucket
+
+`terraform/state-bucket` uses local state so its management does not depend on
+the bucket. Keep a protected backup of this root's state and restore it when
+moving bucket administration to another machine.
+
+From the repository root, use bucket administrator credentials and set
+`TF_VAR_state_bucket_admin_email` to the account that holds the existing
+bucket administrator grant. The example uses your active `gcloud` account;
+use it only if it holds that grant.
+
+```bash
+export TF_VAR_state_bucket_admin_email="$(gcloud config get account)"
+tofu -chdir=terraform/state-bucket init
+tofu -chdir=terraform/state-bucket plan -out=adopt.tfplan
+```
+
+On first adoption, the plan should import the bucket and its existing
+administrator grant without adding, changing, or deleting cloud resources.
+Apply the reviewed plan with `tofu -chdir=terraform/state-bucket apply adopt.tfplan`.
+
+### Migrate existing local state
+
+Run the migration from the checkout that holds the authoritative local state.
+Pause other runs, back up the state securely, and record the resource addresses
+for each workspace. Confirm the destination prefixes are empty before the first
+migration. Hermes state contains the reusable Tailscale auth key, so protect
+local backups and old plans.
+
+For unencrypted local state, use the temporary plaintext fallback below.
+It lets `init -migrate-state` read the old files while still encrypting the
+state it writes to GCS. Run from the repository root with the dev environment
+loaded:
+
+```bash
+unset TF_ENCRYPTION
+migration_encryption=$(cat <<'EOF'
+method "unencrypted" "migration" {}
+state {
+  method = method.aes_gcm.encrypted
+  fallback {
+    method = method.unencrypted.migration
+  }
+}
+EOF
+)
+
+TF_ENCRYPTION="$migration_encryption" tofu -chdir=terraform/hermes init -migrate-state
+tofu -chdir=terraform/hermes state list
+
+TF_ENCRYPTION="$migration_encryption" tofu -chdir=terraform/tailnet init -migrate-state
+tofu -chdir=terraform/tailnet state list
+```
+
+The `state list` commands run without the fallback. Confirm they return the
+same resource addresses as the local state for every workspace. Generate new
+plans and review them before resuming applies. The migration itself needs no
+infrastructure apply. On other checkouts, use `tofu init` after the
+migration and confirm the expected state is present before planning. For
+recovery, review the bucket's object versions before re-importing resources.
 
 ## `terraform/tailnet` — Tailscale configuration
 
@@ -50,10 +139,9 @@ policy: one entry in `local.services`
 
 ### Usage
 
-The policy, DNS, settings, and all eight Services are managed in local state.
-Keep that state safe and confirm state ownership before managing these objects
-from another machine. Back up the existing policy and state before changes, and
-inspect every planned change. The policy resource owns the entire policy,
+Confirm state ownership before managing the policy, DNS, settings, or Services
+from another machine. Back up the existing policy and state before changes,
+and inspect every planned change. The policy resource owns the entire policy,
 including tags and SSH.
 
 Two of the eight Services are ingest backends for the hermes VM rather than
@@ -69,9 +157,9 @@ Confirm the adoption before planning — this should list eleven addresses:
 tofu state list
 ```
 
-If the local state is lost or replaced, re-adopt the existing objects instead
-of creating them. Do not apply against an empty state: it tries to overwrite the
-live policy (which `tailscale_acl` refuses with "Overwrite Protected") and to
+If state cannot be recovered, re-adopt the existing objects instead of creating
+them. Do not apply against an empty state: it tries to overwrite the live
+policy (which `tailscale_acl` refuses with "Overwrite Protected") and to
 re-create Services that already exist.
 
 ```bash
@@ -92,10 +180,9 @@ tofu show tailnet.tfplan
 tofu apply tailnet.tfplan
 ```
 
-The saved plan and local state may contain sensitive configuration; protect
-them and enable state encryption as described in Operational notes. To recover
-from an unwanted policy change, prepare and review a new plan using the saved
-policy; restore state only using an appropriate state recovery procedure.
+The saved plan and state may contain sensitive configuration; protect them.
+To recover from an unwanted policy change, prepare and review a new plan using
+the saved policy; restore state only using an appropriate recovery procedure.
 
 Then rebuild or restart `tailscale-serve-services.service` on the host so it
 advertises the endpoint; the auto-approver approves it.
@@ -149,8 +236,8 @@ tofu plan -out=hermes.tfplan
 tofu apply hermes.tfplan
 ```
 
-The auth key appears in the plan under `hcloud_server.hermes.user_data` — it is
-passed to cloud-init, so it is unavoidably readable in state.
+The 1Password data source stores the auth key in state and passes it to
+cloud-init through `hcloud_server.hermes.user_data` at server creation.
 
 Verify and connect:
 
@@ -218,15 +305,11 @@ Run against everything once, before the first real commit:
 pre-commit run --all-files
 ```
 
-`terraform_validate` does a real `tofu init` on first run — it needs network
-access and is the slowest hook. Later runs reuse the cached `.terraform/`.
+`terraform_validate` initializes providers with `tofu init -backend=false`
+on first run, so it needs network access but no GCS credentials. Later runs
+reuse the cached `.terraform/`.
 
 ### Operational notes
 
-- **State is local and unencrypted.** It contains the Tailscale auth key via
-  `hcloud_server.hermes.user_data`. Consider
-  [OpenTofu state encryption](https://opentofu.org/docs/language/state/encryption/),
-  supplied via the `TF_ENCRYPTION` environment variable so no passphrase lands
-  in the repo. Easiest to enable before the first apply.
 - **`delete_protection` is still off.** Flip it on once the agent's data lives
   on the VM (TODO in `terraform/hermes/hermes.tf`).

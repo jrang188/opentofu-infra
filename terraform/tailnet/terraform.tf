@@ -1,6 +1,11 @@
 terraform {
   required_version = "~> 1.12"
 
+  backend "gcs" {
+    bucket = "homelab-517600-tofu-state"
+    prefix = "opentofu-infra/tailnet"
+  }
+
   required_providers {
     tailscale = {
       source = "tailscale/tailscale"
