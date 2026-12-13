@@ -201,7 +201,7 @@ lockfile.
 | | |
 |---|---|
 | Access | Tailscale only. The hcloud firewall has zero rules, so there is no public inbound on any port |
-| SSH | Tailscale SSH (`ssh hermes.<magicdns-domain>`); the operator's public key is also registered with Hetzner as a fallback |
+| SSH | Tailscale SSH (`ssh hermes.<magicdns-domain>`). The project SSH key is attached only at creation; the live VM's original key was deleted with the k3s teardown, so there is no Hetzner-key fallback on this server |
 | Agent install | **Out of scope for Terraform.** Provisioning stops at "VM exists and is on the tailnet" |
 
 ### Prerequisites
@@ -218,7 +218,9 @@ lockfile.
    Do not reuse a key created for another tag: auth-key tags are fixed at
    creation.
 3. **The existing Hetzner project SSH key**, identified by
-   `hermes_ssh_key_fingerprint`. Update the fingerprint if the key rotates.
+   `hermes_ssh_key_fingerprint`; it is attached only when a server is created
+   and is ignored on the adopted live VM (its original key was deleted).
+   Update the fingerprint if the key rotates.
 
 ### Usage
 

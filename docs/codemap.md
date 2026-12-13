@@ -4,11 +4,12 @@
 
 The repo's non-code documentation. Setup/teardown truth lives in
 `README.md` and the agent hard rules in `AGENTS.md` — this folder holds the
-hermes host notes, the post-k3s ecosystem note, and agent-session conventions.
+hermes host notes, the post-k3s ecosystem note, dated session handoffs, and
+agent-session conventions.
 
 ## Design
 
-Five sub-areas:
+Six sub-areas:
 
 - `homelab-ecosystem.md` — the only top-level ecosystem file: the
   decommissioned k3s cluster in one paragraph, then the `tag:hermes` Tailscale
@@ -25,6 +26,9 @@ Five sub-areas:
 - `hermes-observability.md` — the by-hand `node_exporter` / Alloy / OTLP
   setup that feeds the hermes VM's host metrics, journal, and gateway health
   into the liberty-prime stack over Tailscale. Also not in Terraform state.
+- `handoffs/` — dated end-of-session notes (`2026-11-15-hermes-vm.md`,
+  `2026-12-05-hermes-observability.md`). Historical context only; they record
+  what was true then and are not maintained as current setup truth.
 - `agents/` — conventions for AI/agent sessions: how to consume domain docs
   (`domain.md`), how to use the GitHub issue tracker (`issue-tracker.md`), and
   the triage label vocabulary (`triage-labels.md`).
@@ -40,7 +44,8 @@ Five sub-areas:
 ## Integration
 
 - Root `codemap.md` lists `docs/homelab-ecosystem.md` as a system entry point.
-- `README.md` links `docs/hermes-vm-bootstrap.md` and
-  `docs/hermes-data-volume.md` from the hermes section.
+- `README.md` links `docs/hermes-vm-bootstrap.md`,
+  `docs/hermes-data-volume.md`, and `docs/hermes-observability.md` from the
+  hermes section.
 - `AGENTS.md` (Agent skills section) points at `docs/agents/issue-tracker.md`,
   `docs/agents/triage-labels.md`, and `docs/agents/domain.md`.

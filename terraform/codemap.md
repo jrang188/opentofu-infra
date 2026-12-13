@@ -21,9 +21,11 @@ or cross-root data sources.
 | `state-bucket/` | state bucket and its administrator grant | `google` | local |
 
 Each root commits its own `.terraform.lock.hcl`. Version pins are OpenTofu
-`~> 1.12` plus `hcloud ~> 1.62`, `tailscale ~> 0.30`, and `onepassword 3.3.1`
-as applicable. `terraform.tfstate` and `*.tfplan` files are gitignored but
-present locally.
+`~> 1.12` plus `hcloud ~> 1.62`, `tailscale ~> 0.30`, `onepassword 3.3.1`,
+and `google ~> 7.0` as applicable. The workload roots keep state in GCS and
+encrypt state and plans through their `encryption.tf`; `*.tfplan` files stay
+local and gitignored, and a leftover `terraform.tfstate` is a pre-migration
+artifact, not authoritative.
 
 ## Flow
 

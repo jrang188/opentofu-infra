@@ -34,7 +34,10 @@ were removed; they remain in git history.
   `tag:hermes` must be listed in the Tailnet ACL `tagOwners`.
 - **Do not create a second Hetzner SSH key.** Hetzner rejects duplicate keys
   per project; `terraform/hermes` looks up the existing key by fingerprint.
-  Update `hermes_ssh_key_fingerprint` if the key rotates.
+  If the key is absent from the project (the live server's original key was
+  deleted with the k3s teardown), re-register the same public key rather than
+  creating a different one, and update `hermes_ssh_key_fingerprint` if it
+  rotates.
 - **Secrets come from 1Password** via the `onepassword` provider, which
   authenticates through the local `op` CLI session.
 - **Tailscale Services carry `tag:homelab-svc`.** That tag is the key of the

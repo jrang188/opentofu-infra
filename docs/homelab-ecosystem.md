@@ -23,9 +23,11 @@ creation, so the key cannot be reused for a different role.
 
 - **opentofu-infra**: the `onepassword` provider reads the hcloud token,
   Tailscale auth key, and Tailscale API token through the local `op` CLI
-  session. The existing Hetzner SSH key is looked up by fingerprint. State is
-  local; unless encryption is configured, the auth key is stored unencrypted
-  through cloud-init `user_data`.
+  session. The existing Hetzner SSH key is looked up by fingerprint (attached
+  at creation only). State is encrypted and stored in GCS (see README
+  "OpenTofu state"); the 1Password data source records the Tailscale auth key
+  in Hermes state, and cloud-init receives it through
+  `hcloud_server.hermes.user_data`.
 
 The `homelab-nix` / `homelab-k8s` contracts (k3s agent join, private-route
 advertisement, ESO bootstrap Secret) applied to the destroyed cluster and are

@@ -41,9 +41,13 @@ configuration, settings, and all eight Services use the GCS state prefix
   apps; the rest are apps the homelab host advertises.
 - `ports` is always `tcp:443`: Tailscale terminates TLS. The backend port
   belongs to the host, not to the service identity.
-- `terraform.tf` pins OpenTofu `~> 1.12`, `tailscale/tailscale ~> 0.30`,
-  and `onepassword 3.3.1`. `providers.tf` leaves the Tailscale provider's
-  `tailnet` at its default (`-`).
+- `terraform.tf` pins OpenTofu `~> 1.12` and `tailscale/tailscale ~> 0.30`,
+  and `onepassword 3.3.1`; its `gcs` backend points at
+  `opentofu-infra/tailnet` in `homelab-517600-tofu-state`. `providers.tf`
+  leaves the Tailscale provider's `tailnet` at its default (`-`).
+- `encryption.tf` — AES-GCM state and plan encryption (plans enforced) keyed
+  by `var.state_encryption_passphrase`, an ephemeral variable the dev shell
+  fills from 1Password. The passphrase never enters state.
 - Provider auth is a tailnet API token from the 1Password item
   `tailscale-api-key` (`credential` field, `Development` vault), consumed
   as an `ephemeral` resource so it never lands in state. Treat it as
