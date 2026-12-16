@@ -14,6 +14,49 @@ server rebuild, if the volume was retained, follow
 [Reattaching a populated volume](#reattaching-a-populated-volume), not the
 one-time migration.
 
+## Cutover status — 2026-12-16 UTC
+
+The migration and reboot test passed. Do **not** run the migration again.
+
+### Done
+
+- [x] Checked the integrity of the pre-cutover ZIP on a separate machine.
+- [x] Copied the data to the staged volume while Hermes was online.
+- [x] Stopped all writers. Ran the final checksum sync and verified that the
+  dry run found no differences.
+- [x] Mounted the volume at `/home/hermes/.hermes`. Kept the original data at
+  `/home/hermes/.hermes.pre-volume` on the root disk.
+- [x] Activated the existing 4 GiB `/swapfile`. Rebuilt the web app after the
+  earlier build ran out of memory.
+- [x] Disabled the duplicate `hermes-syncthing.service`. Kept
+  `syncthing.service` enabled.
+- [x] Rebooted and verified automatic startup: the volume mounted, swap
+  activated, and the gateway, Docker, Syncthing, and `camofox` started.
+- [x] Verified the gateway's web app over Tailscale. The operator signed in
+  after reboot, sent a message, and received a reply. The old
+  `hermes-dashboard.service` remains disabled.
+
+### Disk usage at 04:14 UTC
+
+- Root disk (`/dev/sda1`): **93% used**, with **2.7 GiB free**.
+- Data volume (`/dev/sdb`): **28% used**, with **34 GiB free**.
+- The rollback copy uses about **13 GiB** on the root disk. That space is
+  not free until the copy is removed.
+
+### Left
+
+- [ ] Keep `.hermes.pre-volume` for at least one day of normal operation
+  after the cutover. Monitor free space on `/` while the old copy remains.
+- [ ] Make and verify a fresh off-VM backup of the data on the **mounted
+  volume**. The pre-cutover ZIP does not include later writes.
+- [ ] After both checks pass, remove `.hermes.pre-volume` as described in
+  [step 7](#moving-the-existing-data-one-time). Run `df -h /` to verify that
+  the root disk recovered space.
+- [ ] Set up and test recurring off-VM backups. Hetzner server snapshots
+  do not include attached volumes.
+
+## Volume configuration
+
 | | |
 |---|---|
 | Size | `hermes_data_volume_size`, default 50 GB (10–10240 GB, whole GB) |
@@ -185,6 +228,11 @@ a writer too. Confirm the three services are inactive and investigate any
 open files or scan errors from `lsof` before continuing. Use `lsof +D`, not
 `fuser -m` here: before the swap, `fuser -m` checks the entire root filesystem.
 
+On this VM, also check for an alternate `hermes-syncthing.service` and stale
+`hermes-worker-cron-*.scope` units with `op daemon` processes. Both held files
+open during the cutover. The alternate Syncthing unit uses the same data
+directory as `syncthing.service`. Do not run both.
+
 The containers must be stopped before the swap: they bind-mount many paths
 inside `.hermes` and would keep writing to the hidden, old directory.
 
@@ -308,7 +356,8 @@ the fstab and drop-in changes that were actually made.
 ```
 
 After restoring the old tree, remove the cutover fstab entry, the system
-`hermes-volume.conf` drop-in, and the three user `volume.conf` drop-ins.
+`hermes-volume.conf` drop-in, and each user `volume.conf` drop-in added at
+cutover (including the guard on `hermes-syncthing.service`, if present).
 Run `systemctl daemon-reload` as root and `systemctl --user daemon-reload`
 as `hermes` (with the runtime directory shown above). Restart any Docker
 socket stopped for cutover, then restart and verify the services and
